@@ -28,14 +28,17 @@ const {
   maxAttemptsPerIssue = 3,
   reviewModel = 'claude-opus-5-5',
   baseBranch = 'main',
+  blockedLabel = 'blocked',
 } = config;
 
-if (!Array.isArray(phases) || phases.length === 0) fail('No phases in ' + configFile);
+if (!Array.isArray(phases) || phases.length === 0)
+  fail('No phases in ' + configFile);
 
 let state = { count: 0, phaseIndex: 0 };
 if (!args.has('--reset') && fs.existsSync(stateFile)) {
   state = { ...state, ...JSON.parse(fs.readFileSync(stateFile, 'utf8')) };
 }
+state.count = 0; // the iteration limit is per run, so a re-run after hitting it can continue
 const save = () => {
   if (!dryRun) fs.writeFileSync(stateFile, JSON.stringify(state));
 };
@@ -70,30 +73,47 @@ function openIssues(milestone) {
     '--limit',
     '100',
     '--json',
-    'number,title',
+    'number,title,labels',
   ]);
   if (res.status !== 0) fail(`gh issue list failed: ${res.stderr}`);
   return JSON.parse(res.stdout || '[]').sort((a, b) => a.number - b.number);
 }
 
+const isBlocked = (issue) => issue.labels.some((l) => l.name === blockedLabel);
+
 function checkoutBranch(branch) {
   if (dryRun) return console.log(`[dry-run] would check out ${branch}`);
-  const exists = run('git', ['rev-parse', '--verify', '--quiet', branch]).status === 0;
-  const res = run('git', exists ? ['checkout', branch] : ['checkout', '-b', branch]);
+  const exists =
+    run('git', ['rev-parse', '--verify', '--quiet', branch]).status === 0;
+  const res = run(
+    'git',
+    exists ? ['checkout', branch] : ['checkout', '-b', branch],
+  );
   if (res.status !== 0) fail(`Cannot check out ${branch}: ${res.stderr}`);
 }
 
 function claude(prompt, extra = []) {
   if (dryRun)
-    return console.log(`[dry-run] claude -p "${prompt.slice(0, 80)}…" ${extra.join(' ')}`);
-  return run('claude', ['-p', prompt, '--max-turns', String(maxTurns), ...extra], {
-    inherit: true,
-  });
+    return console.log(
+      `[dry-run] claude -p "${prompt.slice(0, 80)}…" ${extra.join(' ')}`,
+    );
+  return run(
+    'claude',
+    ['-p', prompt, '--max-turns', String(maxTurns), ...extra],
+    {
+      inherit: true,
+    },
+  );
 }
 
 function finishPhase(phase) {
-  console.log(`✅ ${phase.milestone}: no open issues left. Pushing and opening the PR…`);
-  if (dryRun) return console.log(`[dry-run] would push ${phase.branch}, open a PR and review it`);
+  console.log(
+    `✅ ${phase.milestone}: no open issues left. Pushing and opening the PR…`,
+  );
+  if (dryRun)
+    return console.log(
+      `[dry-run] would push ${phase.branch}, open a PR and review it`,
+    );
 
   const push = run('git', ['push', '-u', 'origin', phase.branch]);
   if (push.status !== 0) fail(`git push failed: ${push.stderr}`);
@@ -152,17 +172,31 @@ while (state.phaseIndex < phases.length) {
 
   const attempts = new Map(); // issue number -> sessions started
   for (;;) {
-    const issues = openIssues(phase.milestone);
-    if (issues.length === 0) break;
+    const all = openIssues(phase.milestone);
+    if (all.length === 0) break;
+
+    // Issues the agent labelled as blocked (they need input only a human can give) are skipped.
+    const issues = all.filter((i) => !isBlocked(i));
+    if (issues.length === 0) {
+      const list = all.map((i) => `#${i.number} ${i.title}`).join('\n  ');
+      fail(
+        `All open issues of "${phase.milestone}" are labelled "${blockedLabel}":\n  ${list}\n` +
+          `Read their comments, unblock them (remove the label), then re-run. No PR was opened.`,
+      );
+    }
 
     const next = issues[0];
     const tries = (attempts.get(next.number) || 0) + 1;
     if (tries > maxAttemptsPerIssue) {
-      fail(`Issue #${next.number} is still open after ${maxAttemptsPerIssue} sessions. Stopping.`);
+      fail(
+        `Issue #${next.number} is still open after ${maxAttemptsPerIssue} sessions. Stopping.`,
+      );
     }
     if (state.count >= maxIterations) {
       save();
-      fail(`Iteration limit (${maxIterations}) reached. Re-run to continue (the count resets).`);
+      fail(
+        `Iteration limit (${maxIterations}) reached. Re-run to continue (the count resets).`,
+      );
     }
 
     attempts.set(next.number, tries);
@@ -176,7 +210,12 @@ while (state.phaseIndex < phases.length) {
     const prompt = config.prompt
       .replace('{milestone}', phase.milestone)
       .replace('{branch}', phase.branch);
-    claude(prompt);
+    const res = claude(prompt);
+    if (res && res.status !== 0) {
+      console.warn(
+        `⚠️ claude exited with status ${res.status} for #${next.number}`,
+      );
+    }
 
     if (dryRun) {
       console.log('[dry-run] stopping after the first iteration of this phase');
