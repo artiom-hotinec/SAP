@@ -1,0 +1,105 @@
+'use client';
+
+import { useState } from 'react';
+import { usePatientStatsQuery } from '@/entities/patient-stats';
+import type { LastSessionStatsDto } from '@/shared/api';
+import { formatDate } from '@/shared/lib';
+import { UiTabBar, type UiTabBarItem } from '@/shared/ui/ui-tab-bar';
+
+type KamTab = 'last' | '7' | '30' | 'compare';
+
+const TABS: UiTabBarItem<KamTab>[] = [
+  { value: 'last', label: 'Last session' },
+  { value: '7', label: '7 sessions' },
+  { value: '30', label: '30 sessions' },
+  { value: 'compare', label: 'Compare with sleep study' },
+];
+
+const EMPTY_TEXT = "Stats unavailable. Patient hasn't connected KAM device";
+
+const timeFormat = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** "KAM Stats" card on the patient page. Only the Last session tab has data so far. */
+export function KamStatsCard({ patientId }: { patientId: string }) {
+  const [tab, setTab] = useState<KamTab>('last');
+  const { data, isPending, isError, refetch } = usePatientStatsQuery(
+    patientId,
+    'last',
+  );
+
+  return (
+    <section
+      aria-label="KAM Stats"
+      className="flex flex-col gap-4 rounded-lg border border-grey-500 bg-white p-6"
+    >
+      <h2 className="text-body-md font-bold text-grey-800">KAM Stats</h2>
+      <UiTabBar
+        aria-label="KAM Stats range"
+        tabs={TABS}
+        value={tab}
+        onValueChange={setTab}
+      />
+      {isPending ? (
+        <KamStatsSkeleton />
+      ) : isError ? (
+        <p role="alert" className="text-body-md text-grey-700">
+          Failed to load stats.
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="ml-2 text-blue-200 underline"
+          >
+            Retry
+          </button>
+        </p>
+      ) : !data.session ? (
+        <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
+      ) : tab === 'last' ? (
+        <LastSessionSummary session={data.session} />
+      ) : (
+        <p className="text-body-md text-grey-700">Coming soon.</p>
+      )}
+    </section>
+  );
+}
+
+function LastSessionSummary({ session }: { session: LastSessionStatsDto }) {
+  const items: { label: string; value: string }[] = [
+    { label: 'Hours', value: `${session.usageHours.toFixed(1)} h` },
+    { label: 'Date', value: formatDate(session.startedAt) },
+    { label: 'Start', value: timeFormat.format(new Date(session.startedAt)) },
+    { label: 'End', value: timeFormat.format(new Date(session.endedAt)) },
+    { label: 'Blood Oxygen (avg)', value: fmt(session.bloodOxygenPct, '%') },
+    { label: 'Heart Rate (avg)', value: fmt(session.heartRateBpm, ' bpm') },
+    { label: 'Snoring (total)', value: fmt(session.snoringMinutes, ' min') },
+    { label: 'Movement (total)', value: fmt(session.movementCount, '') },
+  ];
+
+  return (
+    <dl className="grid grid-cols-4 gap-x-6 gap-y-4">
+      {items.map((i) => (
+        <div key={i.label}>
+          <dt className="text-body-sm text-grey-600">{i.label}</dt>
+          <dd className="text-body-lg font-bold text-grey-800">{i.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function fmt(value: number | null, unit: string) {
+  return value === null ? '--' : `${Math.round(value)}${unit}`;
+}
+
+function KamStatsSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading stats"
+      className="h-28 animate-pulse rounded-lg bg-grey-200"
+    />
+  );
+}
