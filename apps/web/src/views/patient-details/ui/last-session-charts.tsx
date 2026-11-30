@@ -1,47 +1,13 @@
-import type { LastSessionStatsDto, MetricStatus } from '@/shared/api';
+import type { LastSessionStatsDto } from '@/shared/api';
+import { MetricCard } from './metric-card';
 import { UiClockRing } from '@/shared/ui/ui-clock-ring';
 import { UiEventTimeline } from '@/shared/ui/ui-event-timeline';
 import { UiLineChart } from '@/shared/ui/ui-line-chart';
-import { UiStatusSmiley } from '@/shared/ui/ui-status-smiley';
 
 const time = (iso: string) => new Date(iso).getTime();
 
 const fmt = (v: number | null, unit: string) =>
   v === null ? '--' : `${Math.round(v)}${unit}`;
-
-interface MetricCardProps {
-  title: string;
-  info: string;
-  value: string;
-  status: MetricStatus | null;
-  children?: React.ReactNode;
-}
-
-function MetricCard({ title, info, value, status, children }: MetricCardProps) {
-  return (
-    <section
-      aria-label={title}
-      className="flex flex-col gap-3 rounded-lg border border-grey-500 p-4"
-    >
-      <header className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1 text-body-md font-bold text-grey-800">
-          {title}
-          <span
-            role="img"
-            aria-label={info}
-            title={info}
-            className="inline-flex size-4 items-center justify-center rounded-full border border-grey-600 text-[10px] text-grey-600"
-          >
-            i
-          </span>
-        </h3>
-        {status && <UiStatusSmiley status={status} />}
-      </header>
-      <p className="text-body-lg font-bold text-grey-800">{value}</p>
-      {children}
-    </section>
-  );
-}
 
 function range(values: number[], unit: string) {
   return `min ${Math.round(Math.min(...values))}${unit}, max ${Math.round(Math.max(...values))}${unit}`;

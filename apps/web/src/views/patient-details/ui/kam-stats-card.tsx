@@ -5,6 +5,7 @@ import { usePatientStatsQuery } from '@/entities/patient-stats';
 import type { LastSessionStatsDto } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
 import { LastSessionCharts } from './last-session-charts';
+import { RangeStats } from './range-stats';
 import { UiTabBar, type UiTabBarItem } from '@/shared/ui/ui-tab-bar';
 
 type KamTab = 'last' | '7' | '30' | 'compare';
@@ -23,12 +24,13 @@ const timeFormat = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 });
 
-/** "KAM Stats" card on the patient page. Only the Last session tab has data so far. */
+/** "KAM Stats" card on the patient page. Last session, 7 and 30 sessions have data; Compare is not built yet. */
 export function KamStatsCard({ patientId }: { patientId: string }) {
   const [tab, setTab] = useState<KamTab>('last');
   const { data, isPending, isError, refetch } = usePatientStatsQuery(
     patientId,
-    'last',
+    tab === 'compare' ? 'last' : tab,
+    tab !== 'compare',
   );
 
   return (
@@ -43,7 +45,7 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
         value={tab}
         onValueChange={setTab}
       />
-      {tab !== 'last' ? (
+      {tab === 'compare' ? (
         <p className="text-body-md text-grey-700">Coming soon.</p>
       ) : isPending ? (
         <KamStatsSkeleton />
@@ -58,10 +60,16 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
             Retry
           </button>
         </p>
-      ) : !data.session ? (
-        <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
+      ) : tab === 'last' ? (
+        data.session ? (
+          <LastSessionSummary session={data.session} />
+        ) : (
+          <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
+        )
+      ) : data.summary && data.summary.sessions.length > 0 ? (
+        <RangeStats summary={data.summary} />
       ) : (
-        <LastSessionSummary session={data.session} />
+        <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
       )}
     </section>
   );
