@@ -7,6 +7,8 @@ interface MetricCardProps {
   value: string;
   status: MetricStatus | null;
   children?: React.ReactNode;
+  /** Skip the headline value (the chart carries the values). */
+  hideValue?: boolean;
 }
 
 /** Card for one metric: title with info icon, status smiley, headline value and an optional chart. */
@@ -16,6 +18,7 @@ export function MetricCard({
   value,
   status,
   children,
+  hideValue,
 }: MetricCardProps) {
   return (
     <section
@@ -36,7 +39,9 @@ export function MetricCard({
         </h3>
         {status && <UiStatusSmiley status={status} />}
       </header>
-      <p className="text-body-lg font-bold text-grey-800">{value}</p>
+      {!hideValue && (
+        <p className="text-body-lg font-bold text-grey-800">{value}</p>
+      )}
       {children}
     </section>
   );
