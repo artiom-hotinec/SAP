@@ -162,7 +162,7 @@ function PatientEditMode({
   );
 }
 
-/** Two columns: the patient's cards on the left; messages, documents and notes on the right. */
+/** Two columns: the patient's cards on the left; messages, documents and notes on the right. The KAM Stats card spans both below. */
 function Layout({
   left,
   patientId,
@@ -171,16 +171,16 @@ function Layout({
   patientId: string;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_364px] items-start gap-6">
-      <div className="flex flex-col gap-6">
-        {left}
-        <KamStatsCard patientId={patientId} />
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_364px] items-start gap-6">
+        <div className="flex flex-col gap-6">{left}</div>
+        <div className="flex flex-col gap-6">
+          <PatientMessagesSection patientId={patientId} />
+          <PatientDocumentsSection patientId={patientId} />
+          <PatientNotesSection patientId={patientId} />
+        </div>
       </div>
-      <div className="flex flex-col gap-6">
-        <PatientMessagesSection patientId={patientId} />
-        <PatientDocumentsSection patientId={patientId} />
-        <PatientNotesSection patientId={patientId} />
-      </div>
+      <KamStatsCard patientId={patientId} />
     </div>
   );
 }

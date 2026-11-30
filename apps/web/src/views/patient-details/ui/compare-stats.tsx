@@ -7,6 +7,9 @@ interface CompareMetric {
   info: string;
   unit: string;
   digits: number;
+  /** Text after the KAM value and after the sleep-study value. */
+  kamCaption: string;
+  studyCaption: string;
 }
 
 const METRICS: CompareMetric[] = [
@@ -16,34 +19,36 @@ const METRICS: CompareMetric[] = [
     info: '7-session KAM average next to the blood oxygen saturation from the sleep study',
     unit: '%',
     digits: 0,
+    kamCaption: 'on average over 7 sessions',
+    studyCaption: 'Sleep Study level',
   },
   {
     key: 'heartRate',
     title: 'Heart Rate',
     info: '7-session KAM average next to the heart rate from the sleep study',
-    unit: ' bpm',
+    unit: '',
     digits: 0,
+    kamCaption: 'BPM on average over 7 sessions',
+    studyCaption: 'Sleep Study BPM',
   },
   {
     key: 'snoringHours',
     title: 'Snoring',
     info: 'Snoring in hours: the KAM average per session (converted from minutes) next to the sleep study',
-    unit: ' h',
+    unit: '',
     digits: 1,
+    kamCaption: 'hours on average over 7 sessions',
+    studyCaption: 'Sleep Study hours',
   },
 ];
 
 const NO_SLEEP_STUDY_TEXT =
   'No sleep study data for this patient. Showing KAM averages only.';
 
-/** Compare tab: per metric, the 7-session KAM average (grey) next to the sleep-study value (orange). */
+/** Compare tab: per metric, the 7-session KAM average (grey) above the sleep-study value (orange), legend below. */
 export function CompareStats({ comparison }: { comparison: ComparisonDto }) {
   return (
     <div className="flex flex-col gap-4">
-      <ul aria-label="Legend" className="flex gap-6 text-body-sm text-grey-700">
-        <LegendItem color="bg-grey-500" label="KAM device" />
-        <LegendItem color="bg-chart-orange" label="Sleep Study" />
-      </ul>
       {!comparison.hasSleepStudy && (
         <p role="status" className="text-body-md text-grey-700">
           {NO_SLEEP_STUDY_TEXT}
@@ -59,10 +64,17 @@ export function CompareStats({ comparison }: { comparison: ComparisonDto }) {
             status={null}
             hideValue
           >
-            <PairBars pair={comparison[m.key]} metric={m} />
+            <PairValues pair={comparison[m.key]} metric={m} />
           </MetricCard>
         ))}
       </div>
+      <ul
+        aria-label="Legend"
+        className="flex justify-end gap-6 text-body-sm text-grey-700"
+      >
+        <LegendItem color="bg-grey-700" label="KAM device" />
+        <LegendItem color="bg-chart-orange" label="Sleep Study" />
+      </ul>
     </div>
   );
 }
@@ -70,51 +82,47 @@ export function CompareStats({ comparison }: { comparison: ComparisonDto }) {
 function LegendItem({ color, label }: { color: string; label: string }) {
   return (
     <li className="flex items-center gap-2">
-      <span aria-hidden="true" className={`size-3 rounded-sm ${color}`} />
+      <span aria-hidden="true" className={`size-3 rounded-full ${color}`} />
       {label}
     </li>
   );
 }
 
 function format(value: number | null, m: CompareMetric) {
-  return value === null ? '--' : `${value.toFixed(m.digits)}${m.unit}`;
+  if (value === null) return '--';
+  const text = value.toFixed(m.digits);
+  return m.key === 'bloodOxygen' ? `${text}%` : text;
 }
 
-function PairBars({
+function PairValues({
   pair,
   metric,
 }: {
   pair: MetricPairDto;
   metric: CompareMetric;
 }) {
-  const max = Math.max(pair.kam ?? 0, pair.sleepStudy ?? 0);
   const rows = [
-    { label: 'KAM device', value: pair.kam, color: 'bg-grey-500' },
-    { label: 'Sleep Study', value: pair.sleepStudy, color: 'bg-chart-orange' },
+    {
+      value: pair.kam,
+      caption: metric.kamCaption,
+      color: 'text-grey-800',
+    },
+    {
+      value: pair.sleepStudy,
+      caption: metric.studyCaption,
+      color: 'text-chart-orange',
+    },
   ];
   return (
-    <div className="flex flex-col gap-3">
-      {rows.map((r) => {
-        const width = r.value !== null && max > 0 ? (r.value / max) * 100 : 0;
-        return (
-          <div key={r.label} className="flex flex-col gap-1">
-            <p className="flex justify-between text-body-sm text-grey-600">
-              <span>{r.label}</span>
-              <span className="font-bold text-grey-800">
-                {format(r.value, metric)}
-              </span>
-            </p>
-            <div className="h-3 rounded-sm bg-grey-200">
-              <div
-                role="img"
-                aria-label={`${metric.title}, ${r.label}: ${format(r.value, metric)}`}
-                className={`h-full rounded-sm ${r.color}`}
-                style={{ width: `${width}%` }}
-              />
-            </div>
-          </div>
-        );
-      })}
+    <div className="flex flex-col gap-2">
+      {rows.map((r) => (
+        <p key={r.caption} className="flex items-baseline gap-2">
+          <span className={`text-h3 ${r.color}`}>
+            {format(r.value, metric)}
+          </span>
+          <span className="text-body-sm text-grey-600">{r.caption}</span>
+        </p>
+      ))}
     </div>
   );
 }
