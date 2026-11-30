@@ -6,6 +6,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
+import { MAX_SERIES_POINTS } from './../src/patient/lib/downsample.js';
 
 /**
  * E2E contract for GET /patients/:id/stats?range=last.
@@ -34,6 +35,14 @@ interface StatsJson {
     heartRateBpm: number | null;
     snoringMinutes: number | null;
     movementCount: number | null;
+    bloodOxygenSeries: { at: string; value: number }[];
+    heartRateSeries: { at: string; value: number }[];
+    snoringEvents: { at: string; durationSeconds: number }[];
+    movementEvents: { at: string; durationSeconds: number }[];
+    bloodOxygenStatus: string | null;
+    heartRateStatus: string | null;
+    snoringStatus: string | null;
+    movementStatus: string | null;
   };
 }
 
@@ -268,6 +277,14 @@ describe('Patient stats (e2e)', () => {
       heartRateBpm: 62,
       snoringMinutes: 14,
       movementCount: 9,
+      bloodOxygenSeries: [],
+      heartRateSeries: [],
+      snoringEvents: [],
+      movementEvents: [],
+      bloodOxygenStatus: 'NORMAL',
+      heartRateStatus: 'NORMAL',
+      snoringStatus: 'NORMAL',
+      movementStatus: 'NORMAL',
     });
     expect(body.session!.id).not.toBe(older.id);
   });
@@ -291,5 +308,112 @@ describe('Patient stats (e2e)', () => {
       snoringMinutes: null,
       movementCount: null,
     });
+  });
+
+  it('returns empty series and null statuses for a session without samples', async () => {
+    const p = await makePatient();
+    const device = await makeDevice(p.id);
+    await db.therapySession.create({
+      data: {
+        startedAt: new Date(Date.now() - 8 * 3600_000),
+        endedAt: new Date(Date.now() - 3600_000),
+        usageHours: 7,
+        patientId: p.id,
+        deviceId: device.id,
+      },
+    });
+    const s = ((await get(url(p.id)).expect(200)).body as StatsJson).session!;
+    expect(s.bloodOxygenSeries).toEqual([]);
+    expect(s.heartRateSeries).toEqual([]);
+    expect(s.snoringEvents).toEqual([]);
+    expect(s.movementEvents).toEqual([]);
+    expect(s.bloodOxygenStatus).toBeNull();
+    expect(s.heartRateStatus).toBeNull();
+    expect(s.snoringStatus).toBeNull();
+    expect(s.movementStatus).toBeNull();
+  });
+
+  it('returns downsampled, ordered series, events and statuses', async () => {
+    const p = await makePatient();
+    const device = await makeDevice(p.id);
+    const start = Date.now() - 10 * 3600_000;
+    const session = await db.therapySession.create({
+      data: {
+        startedAt: new Date(start),
+        endedAt: new Date(start + 8 * 3600_000),
+        usageHours: 8,
+        bloodOxygenPct: 85,
+        heartRateBpm: 62,
+        snoringMinutes: 5,
+        movementCount: 500,
+        patientId: p.id,
+        deviceId: device.id,
+      },
+    });
+    const N = 600;
+    await db.sessionSample.createMany({
+      data: Array.from({ length: N }, (_, i) => ({
+        sessionId: session.id,
+        kind: 'BLOOD_OXYGEN' as const,
+        at: new Date(start + (N - 1 - i) * 1000), // inserted in reverse
+        value: 90 + (i % 5),
+      })),
+    });
+    await db.sessionSample.createMany({
+      data: [
+        {
+          sessionId: session.id,
+          kind: 'HEART_RATE',
+          at: new Date(start),
+          value: 60,
+        },
+        {
+          sessionId: session.id,
+          kind: 'HEART_RATE',
+          at: new Date(start + 1000),
+          value: 64,
+        },
+      ],
+    });
+    await db.sessionEvent.createMany({
+      data: [
+        {
+          sessionId: session.id,
+          kind: 'SNORING',
+          at: new Date(start + 2000),
+          durationSeconds: 30,
+        },
+        {
+          sessionId: session.id,
+          kind: 'SNORING',
+          at: new Date(start + 1000),
+          durationSeconds: 10,
+        },
+        {
+          sessionId: session.id,
+          kind: 'MOVEMENT',
+          at: new Date(start + 3000),
+          durationSeconds: 2,
+        },
+      ],
+    });
+
+    const s = ((await get(url(p.id)).expect(200)).body as StatsJson).session!;
+
+    expect(s.bloodOxygenSeries.length).toBeLessThanOrEqual(MAX_SERIES_POINTS);
+    expect(s.bloodOxygenSeries.length).toBeGreaterThan(1);
+    const times = s.bloodOxygenSeries.map((x) => Date.parse(x.at));
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect(times[0]).toBe(start);
+    expect(times.at(-1)).toBe(start + (N - 1) * 1000);
+
+    expect(s.heartRateSeries.map((x) => x.value)).toEqual([60, 64]);
+    expect(s.snoringEvents.map((e) => e.durationSeconds)).toEqual([10, 30]);
+    expect(s.movementEvents).toHaveLength(1);
+
+    expect(s.bloodOxygenStatus).toBe('CONCERNING');
+    expect(s.heartRateStatus).toBe('NORMAL');
+    expect(s.snoringStatus).toBe('NORMAL');
+    expect(s.movementStatus).toBe('CONCERNING');
   });
 });
