@@ -44,7 +44,7 @@ function MetricCard({ title, info, value, status, children }: MetricCardProps) {
 }
 
 function range(values: number[], unit: string) {
-  return `min ${Math.min(...values)}${unit}, max ${Math.max(...values)}${unit}`;
+  return `min ${Math.round(Math.min(...values))}${unit}, max ${Math.round(Math.max(...values))}${unit}`;
 }
 
 /** Last session tab: clock ring plus a card per metric. A chart is omitted when its session has no samples. */
@@ -80,7 +80,7 @@ export function LastSessionCharts({
           value={fmt(session.bloodOxygenPct, '%')}
           status={session.bloodOxygenStatus}
         >
-          {spo2.length > 0 && (
+          {spo2.length > 1 && (
             <UiLineChart
               points={toPoints(spo2)}
               unit="%"
@@ -97,7 +97,7 @@ export function LastSessionCharts({
           value={fmt(session.heartRateBpm, ' bpm')}
           status={session.heartRateStatus}
         >
-          {hr.length > 0 && (
+          {hr.length > 1 && (
             <UiLineChart
               points={toPoints(hr)}
               unit=" bpm"
