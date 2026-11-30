@@ -42,9 +42,11 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
         value={tab}
         onValueChange={setTab}
       />
-      {isPending ? (
+      {tab !== 'last' ? (
+        <p className="text-body-md text-grey-700">Coming soon.</p>
+      ) : isPending ? (
         <KamStatsSkeleton />
-      ) : isError ? (
+      ) : isError && !data ? (
         <p role="alert" className="text-body-md text-grey-700">
           Failed to load stats.
           <button
@@ -57,10 +59,8 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
         </p>
       ) : !data.session ? (
         <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
-      ) : tab === 'last' ? (
-        <LastSessionSummary session={data.session} />
       ) : (
-        <p className="text-body-md text-grey-700">Coming soon.</p>
+        <LastSessionSummary session={data.session} />
       )}
     </section>
   );
