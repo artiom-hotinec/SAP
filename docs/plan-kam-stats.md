@@ -61,7 +61,7 @@ Open questions in the PRD (thresholds, sampling interval, ingestion, "last sessi
 **Impacts:** Backend / Frontend
 **Tasks:**
 
-- [ ] Tests first, then `range=compare` (or the agreed shape): 7-session averages, the sleep-study values from `clinicalInfo`, snoring in hours on both sides (KAM minutes converted), `null` sleep-study values when the patient has none.
+- [x] Tests first, then `range=compare` (or the agreed shape): 7-session averages, the sleep-study values from `clinicalInfo`, snoring in hours on both sides (KAM minutes converted), `null` sleep-study values when the patient has none.
 - [ ] Regenerate the client; extend the stats entity types.
 - [ ] Comparison cards with the grey KAM and orange Sleep Study values and the legend; a clear "no sleep study" message when the values are `null`.
 - [ ] Docs: `apps/api/CLAUDE.md` and `apps/web/CLAUDE.md` for the comparison and the unit rule.
