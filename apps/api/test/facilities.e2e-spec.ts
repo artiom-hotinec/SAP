@@ -212,7 +212,8 @@ describe('Facilities (e2e)', () => {
     });
 
     it('accepts a body without the optional unit', async () => {
-      const { unit: _unit, ...body } = validBody();
+      const body: Partial<ReturnType<typeof validBody>> = validBody();
+      delete body.unit;
       const res = await authed.post('/facilities').send(body).expect(201);
       created.facilities.push(res.body.id);
 
