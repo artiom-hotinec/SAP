@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { usePatientStatsQuery } from '@/entities/patient-stats';
 import type { LastSessionStatsDto } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
+import { LastSessionCharts } from './last-session-charts';
 import { UiTabBar, type UiTabBarItem } from '@/shared/ui/ui-tab-bar';
 
 type KamTab = 'last' | '7' | '30' | 'compare';
@@ -79,14 +80,17 @@ function LastSessionSummary({ session }: { session: LastSessionStatsDto }) {
   ];
 
   return (
-    <dl className="grid grid-cols-4 gap-x-6 gap-y-4">
-      {items.map((i) => (
-        <div key={i.label}>
-          <dt className="text-body-sm text-grey-600">{i.label}</dt>
-          <dd className="text-body-lg font-bold text-grey-800">{i.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="flex flex-col gap-6">
+      <dl className="grid grid-cols-4 gap-x-6 gap-y-4">
+        {items.map((i) => (
+          <div key={i.label}>
+            <dt className="text-body-sm text-grey-600">{i.label}</dt>
+            <dd className="text-body-lg font-bold text-grey-800">{i.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <LastSessionCharts session={session} />
+    </div>
   );
 }
 

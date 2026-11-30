@@ -50,6 +50,7 @@ export type {
   DeviceModelDto,
   GetSessionInfoDto,
   LastSessionStatsDto,
+  MetricStatus,
   PatientControllerGetAllPatientsParams,
   PatientDocumentDto,
   PatientDto,

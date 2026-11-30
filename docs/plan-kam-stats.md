@@ -32,7 +32,7 @@ Open questions in the PRD (thresholds, sampling interval, ingestion, "last sessi
 - [ ] Migration and Prisma model for timestamped per-session measurements (blood oxygen, heart rate, snoring events, movement events; cascade with the session); `prisma generate`; extend the seed with samples for every seeded session.
 - [x] Tests first, then extend `range=last` with the series (downsampled to a fixed maximum number of points per metric) and a status per metric from a documented threshold config (`apps/api`).
 - [ ] Regenerate the client; add the chart pieces in `shared/ui` or the stats entity: line curve, event timeline, clock ring and status smiley, as inline SVG with text alternatives (value summaries for screen readers).
-- [ ] Wire the Last session tab to the new data (Blood Oxygen, Heart Rate, Snoring, Movement cards with icon, info icon, status).
+- [x] Wire the Last session tab to the new data (Blood Oxygen, Heart Rate, Snoring, Movement cards with icon, info icon, status).
 - [x] Docs: `apps/api/CLAUDE.md` (table, thresholds, seed), `apps/web/CLAUDE.md` (chart components).
 
 **Tests:** API unit tests for downsampling and status thresholds; e2e for the series shape and a session without samples (charts hidden, totals still shown). Browser check against Figma 3519-22900 at 1440 px, console clean.
