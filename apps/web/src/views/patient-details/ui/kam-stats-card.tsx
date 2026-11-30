@@ -18,6 +18,8 @@ const TABS: UiTabBarItem<KamTab>[] = [
   { value: 'compare', label: 'Compare with sleep study' },
 ];
 
+const PANEL_ID = 'kam-stats-panel';
+
 const EMPTY_TEXT = "Stats unavailable. Patient hasn't connected KAM device";
 
 const timeFormat = new Intl.DateTimeFormat('en-US', {
@@ -44,37 +46,44 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
         tabs={TABS}
         value={tab}
         onValueChange={setTab}
+        panelId={PANEL_ID}
       />
-      {isPending ? (
-        <KamStatsSkeleton />
-      ) : isError && !data ? (
-        <p role="alert" className="text-body-md text-grey-700">
-          Failed to load stats.
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="ml-2 text-blue-200 underline"
-          >
-            Retry
-          </button>
-        </p>
-      ) : tab === 'last' ? (
-        data.session ? (
-          <LastSessionSummary session={data.session} />
+      <div
+        id={PANEL_ID}
+        role="tabpanel"
+        aria-labelledby={`${PANEL_ID}-tab-${tab}`}
+      >
+        {isPending ? (
+          <KamStatsSkeleton />
+        ) : isError && !data ? (
+          <p role="alert" className="text-body-md text-grey-700">
+            Failed to load stats.
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="ml-2 text-blue-200 underline"
+            >
+              Retry
+            </button>
+          </p>
+        ) : tab === 'last' ? (
+          data.session ? (
+            <LastSessionSummary session={data.session} />
+          ) : (
+            <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
+          )
+        ) : tab === 'compare' ? (
+          data.comparison && hasKamAverages(data.comparison) ? (
+            <CompareStats comparison={data.comparison} />
+          ) : (
+            <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
+          )
+        ) : data.summary && data.summary.sessions.length > 0 ? (
+          <RangeStats summary={data.summary} />
         ) : (
           <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
-        )
-      ) : tab === 'compare' ? (
-        data.comparison && hasKamAverages(data.comparison) ? (
-          <CompareStats comparison={data.comparison} />
-        ) : (
-          <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
-        )
-      ) : data.summary && data.summary.sessions.length > 0 ? (
-        <RangeStats summary={data.summary} />
-      ) : (
-        <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
-      )}
+        )}
+      </div>
     </section>
   );
 }

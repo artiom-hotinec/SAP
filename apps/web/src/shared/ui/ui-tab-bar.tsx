@@ -2,7 +2,6 @@
 
 import clsx from 'clsx';
 import {
-  useId,
   useRef,
   useState,
   type HTMLAttributes,
@@ -24,6 +23,8 @@ export interface UiTabBarProps<T extends string = string> extends Omit<
   /** Initial active tab when uncontrolled. Defaults to the first tab. */
   defaultValue?: T;
   onValueChange?: (value: T) => void;
+  /** Id of the tabpanel the tabs control; tab ids become `${panelId}-tab-${value}`. */
+  panelId?: string;
 }
 
 export function UiTabBar<T extends string = string>({
@@ -31,6 +32,7 @@ export function UiTabBar<T extends string = string>({
   value,
   defaultValue,
   onValueChange,
+  panelId,
   className,
   ...props
 }: UiTabBarProps<T>) {
@@ -38,7 +40,10 @@ export function UiTabBar<T extends string = string>({
     defaultValue ?? tabs[0]?.value,
   );
   const current = value ?? innerValue;
-  const baseId = useId();
+  const activeIndex = Math.max(
+    tabs.findIndex((t) => t.value === current),
+    0,
+  );
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const select = (tab: UiTabBarItem<T>) => {
@@ -46,8 +51,9 @@ export function UiTabBar<T extends string = string>({
     onValueChange?.(tab.value);
   };
 
-  /** WAI-ARIA tabs: arrows / Home / End move focus and select (automatic activation). */
+  /** WAI-ARIA tabs, manual activation: arrows / Home / End move focus, Enter / Space selects. */
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const last = tabs.length - 1;
     const next =
       e.key === 'ArrowRight'
@@ -66,7 +72,6 @@ export function UiTabBar<T extends string = string>({
     if (next === null) return;
     e.preventDefault();
     refs.current[next]?.focus();
-    select(tabs[next]);
   };
 
   return (
@@ -84,11 +89,12 @@ export function UiTabBar<T extends string = string>({
             ref={(el) => {
               refs.current[index] = el;
             }}
-            id={`${baseId}-tab-${tab.value}`}
+            id={panelId ? `${panelId}-tab-${tab.value}` : undefined}
+            aria-controls={panelId}
             type="button"
             role="tab"
             aria-selected={active}
-            tabIndex={active ? 0 : -1}
+            tabIndex={index === activeIndex ? 0 : -1}
             onClick={() => select(tab)}
             onKeyDown={(e) => onKeyDown(e, index)}
             className={clsx(
