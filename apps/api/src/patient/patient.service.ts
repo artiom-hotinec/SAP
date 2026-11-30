@@ -24,6 +24,7 @@ import {
   PatientStatsQueryDto,
   PatientStatsRange,
 } from './dto/PatientStatsQueryDto.js';
+import { buildRangeStats } from './lib/range-stats.js';
 import { PatientStatsDto } from './dto/PatientStatsDto.js';
 import { downsample, MAX_SERIES_POINTS } from './lib/downsample.js';
 import { metricStatus } from './lib/kam-status.js';
@@ -120,6 +121,35 @@ export class PatientService {
     const me = await this.getCaller(userId);
     await this.findAccessible(me, patientId, { select: { id: true } });
 
+    const requested =
+      query.range === PatientStatsRange.SEVEN
+        ? 7
+        : query.range === PatientStatsRange.THIRTY
+          ? 30
+          : null;
+    if (requested !== null) {
+      const sessions = await this.db.therapySession.findMany({
+        where: { patientId },
+        orderBy: { startedAt: 'desc' },
+        take: requested,
+        select: {
+          id: true,
+          startedAt: true,
+          endedAt: true,
+          usageHours: true,
+          bloodOxygenPct: true,
+          heartRateBpm: true,
+          snoringMinutes: true,
+          movementCount: true,
+        },
+      });
+      return {
+        range: query.range!,
+        session: null,
+        summary: buildRangeStats(sessions, requested),
+      };
+    }
+
     const session = await this.db.therapySession.findFirst({
       where: { patientId },
       orderBy: { startedAt: 'desc' },
@@ -143,7 +173,7 @@ export class PatientService {
       },
     });
     const range = query.range ?? PatientStatsRange.LAST;
-    if (!session) return { range, session: null };
+    if (!session) return { range, session: null, summary: null };
 
     const { samples, events, ...summary } = session;
     const series = (kind: 'BLOOD_OXYGEN' | 'HEART_RATE') =>
@@ -160,6 +190,7 @@ export class PatientService {
 
     return {
       range,
+      summary: null,
       session: {
         ...summary,
         bloodOxygenSeries: series('BLOOD_OXYGEN'),
