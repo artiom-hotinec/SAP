@@ -78,7 +78,7 @@ Open questions in the PRD (thresholds, sampling interval, ingestion, "last sessi
 
 - [x] Side-by-side check of the five Figma nodes in the browser at 1440 px as `test@gmail.com`; fix differences.
 - [x] Accessibility pass: tab keyboard behaviour and selected state, chart text alternatives, focus order.
-- [ ] Review FSD imports and public APIs of the new slices; check the migration, seed idempotency (run twice) and the generated client (no hand edits).
+- [x] Review FSD imports and public APIs of the new slices; check the migration, seed idempotency (run twice) and the generated client (no hand edits).
 - [x] Final docs: `apps/api/CLAUDE.md`, `apps/web/CLAUDE.md`, root `CLAUDE.md` and the READMEs match the new structure; record the placeholder values and the PRD open questions that remain.
 - [ ] Full regression: `npm run lint`, `tsc` in both apps, `npm run build`, `npm run test:api`, `npm run test:e2e:api` (with only `DATABASE_URL` set), and a manual run of every tab and state with a clean console.
 
