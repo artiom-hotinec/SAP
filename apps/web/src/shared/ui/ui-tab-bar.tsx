@@ -1,7 +1,13 @@
 'use client';
 
 import clsx from 'clsx';
-import { useState, type HTMLAttributes } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type KeyboardEvent,
+} from 'react';
 
 export interface UiTabBarItem<T extends string = string> {
   value: T;
@@ -32,6 +38,36 @@ export function UiTabBar<T extends string = string>({
     defaultValue ?? tabs[0]?.value,
   );
   const current = value ?? innerValue;
+  const baseId = useId();
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const select = (tab: UiTabBarItem<T>) => {
+    setInnerValue(tab.value);
+    onValueChange?.(tab.value);
+  };
+
+  /** WAI-ARIA tabs: arrows / Home / End move focus and select (automatic activation). */
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = tabs.length - 1;
+    const next =
+      e.key === 'ArrowRight'
+        ? index === last
+          ? 0
+          : index + 1
+        : e.key === 'ArrowLeft'
+          ? index === 0
+            ? last
+            : index - 1
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    refs.current[next]?.focus();
+    select(tabs[next]);
+  };
 
   return (
     <div
@@ -39,19 +75,22 @@ export function UiTabBar<T extends string = string>({
       className={clsx('flex items-start gap-10', className)}
       {...props}
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const active = tab.value === current;
 
         return (
           <button
             key={tab.value}
+            ref={(el) => {
+              refs.current[index] = el;
+            }}
+            id={`${baseId}-tab-${tab.value}`}
             type="button"
             role="tab"
             aria-selected={active}
-            onClick={() => {
-              setInnerValue(tab.value);
-              onValueChange?.(tab.value);
-            }}
+            tabIndex={active ? 0 : -1}
+            onClick={() => select(tab)}
+            onKeyDown={(e) => onKeyDown(e, index)}
             className={clsx(
               'inline-grid cursor-pointer border-b-2 pb-1 text-body-lg whitespace-nowrap text-grey-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-brand',
               active ? 'border-red-brand font-bold' : 'border-transparent',
