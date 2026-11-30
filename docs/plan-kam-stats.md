@@ -46,7 +46,7 @@ Open questions in the PRD (thresholds, sampling interval, ingestion, "last sessi
 **Tasks:**
 
 - [x] Tests first, then `range=7|30` on the stats endpoint: per-session values (hours, blood oxygen, heart rate, snoring minutes, movements), averages over the sessions that exist, status per metric, and fewer sessions than asked handled without `NaN`.
-- [ ] Regenerate the client; extend the stats entity types and query key by range.
+- [x] Regenerate the client; extend the stats entity types and query key by range.
 - [ ] Per-session hours rings (red below the threshold), vertical bar chart (7) and horizontal bar chart (30) with text alternatives.
 - [ ] Wire the 7 and 30 tabs (metric cards with averages and status); keep the selected tab's data cached when switching.
 - [ ] Docs: `apps/api/CLAUDE.md` and `apps/web/CLAUDE.md` for the ranges and bar charts.

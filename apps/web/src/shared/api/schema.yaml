@@ -1325,6 +1325,8 @@ components:
       type: string
       enum:
         - last
+        - '7'
+        - '30'
     SeriesPointDto:
       type: object
       properties:
@@ -1428,6 +1430,113 @@ components:
         - heartRateStatus
         - snoringStatus
         - movementStatus
+    RangeSessionDto:
+      type: object
+      properties:
+        id:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        usageHours:
+          type: number
+          description: Hours of therapy use
+        lowUsage:
+          type: boolean
+          description: Usage is below the minimum (red ring)
+        bloodOxygenPct:
+          type: number
+          nullable: true
+        heartRateBpm:
+          type: number
+          nullable: true
+        snoringMinutes:
+          type: number
+          nullable: true
+        movementCount:
+          type: number
+          nullable: true
+      required:
+        - id
+        - startedAt
+        - endedAt
+        - usageHours
+        - lowUsage
+        - bloodOxygenPct
+        - heartRateBpm
+        - snoringMinutes
+        - movementCount
+    RangeAveragesDto:
+      type: object
+      properties:
+        usageHours:
+          type: number
+          nullable: true
+        bloodOxygenPct:
+          type: number
+          nullable: true
+        heartRateBpm:
+          type: number
+          nullable: true
+        snoringMinutes:
+          type: number
+          nullable: true
+        movementCount:
+          type: number
+          nullable: true
+      required:
+        - usageHours
+        - bloodOxygenPct
+        - heartRateBpm
+        - snoringMinutes
+        - movementCount
+    RangeStatusesDto:
+      type: object
+      properties:
+        bloodOxygen:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MetricStatus'
+        heartRate:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MetricStatus'
+        snoring:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MetricStatus'
+        movement:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MetricStatus'
+      required:
+        - bloodOxygen
+        - heartRate
+        - snoring
+        - movement
+    RangeSummaryDto:
+      type: object
+      properties:
+        requested:
+          type: number
+          description: Number of sessions asked for (7 or 30)
+        sessions:
+          description: The sessions that exist (at most `requested`), oldest first
+          type: array
+          items:
+            $ref: '#/components/schemas/RangeSessionDto'
+        averages:
+          $ref: '#/components/schemas/RangeAveragesDto'
+        statuses:
+          $ref: '#/components/schemas/RangeStatusesDto'
+      required:
+        - requested
+        - sessions
+        - averages
+        - statuses
     PatientStatsDto:
       type: object
       properties:
@@ -1436,13 +1545,22 @@ components:
             - $ref: '#/components/schemas/PatientStatsRange'
         session:
           nullable: true
-          description: The newest session, or null if the patient has none
+          description: >-
+            range=last: the newest session, or null if the patient has none;
+            null for other ranges
           type: object
           allOf:
             - $ref: '#/components/schemas/LastSessionStatsDto'
+        summary:
+          nullable: true
+          description: Set for range=7 and range=30, otherwise null
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/RangeSummaryDto'
       required:
         - range
         - session
+        - summary
     CreatePatientClinicalInfoDto:
       type: object
       properties:

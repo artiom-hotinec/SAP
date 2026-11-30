@@ -300,6 +300,8 @@ export type PatientStatsRange = typeof PatientStatsRange[keyof typeof PatientSta
 
 export const PatientStatsRange = {
   last: 'last',
+  NUMBER_7: '7',
+  NUMBER_30: '30',
 } as const;
 
 export interface SeriesPointDto {
@@ -345,13 +347,65 @@ export interface LastSessionStatsDto {
   movementStatus: MetricStatus | null;
 }
 
+export interface RangeSessionDto {
+  id: string;
+  startedAt: string;
+  endedAt: string;
+  /** Hours of therapy use */
+  usageHours: number;
+  /** Usage is below the minimum (red ring) */
+  lowUsage: boolean;
+  /** @nullable */
+  bloodOxygenPct: number | null;
+  /** @nullable */
+  heartRateBpm: number | null;
+  /** @nullable */
+  snoringMinutes: number | null;
+  /** @nullable */
+  movementCount: number | null;
+}
+
+export interface RangeAveragesDto {
+  /** @nullable */
+  usageHours: number | null;
+  /** @nullable */
+  bloodOxygenPct: number | null;
+  /** @nullable */
+  heartRateBpm: number | null;
+  /** @nullable */
+  snoringMinutes: number | null;
+  /** @nullable */
+  movementCount: number | null;
+}
+
+export interface RangeStatusesDto {
+  bloodOxygen: MetricStatus | null;
+  heartRate: MetricStatus | null;
+  snoring: MetricStatus | null;
+  movement: MetricStatus | null;
+}
+
+export interface RangeSummaryDto {
+  /** Number of sessions asked for (7 or 30) */
+  requested: number;
+  /** The sessions that exist (at most `requested`), oldest first */
+  sessions: RangeSessionDto[];
+  averages: RangeAveragesDto;
+  statuses: RangeStatusesDto;
+}
+
 export interface PatientStatsDto {
   range: PatientStatsRange;
   /**
-     * The newest session, or null if the patient has none
+     * range=last: the newest session, or null if the patient has none; null for other ranges
      * @nullable
      */
   session: LastSessionStatsDto | null;
+  /**
+     * Set for range=7 and range=30, otherwise null
+     * @nullable
+     */
+  summary: RangeSummaryDto | null;
 }
 
 export interface CreatePatientClinicalInfoDto {
