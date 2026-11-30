@@ -13,7 +13,7 @@ Open questions in the PRD (thresholds, sampling interval, ingestion, "last sessi
 **Impacts:** Backend / Frontend / Database (seed only)
 **Tasks:**
 
-- [ ] Seed script (idempotent, `apps/api/prisma/` next to `seed-test-provider.mjs`): at least 30 sessions with realistic values for the test patient's device, plus a second patient with no sessions.
+- [x] Seed script (idempotent, `apps/api/prisma/` next to `seed-test-provider.mjs`): at least 30 sessions with realistic values for the test patient's device, plus a second patient with no sessions.
 - [x] Tests first, then `GET /patients/:id/stats?range=last`: returns the newest session's summary, `null` session for a patient without sessions; scoped with `findAccessible` (404 for unknown or other-facility patient, 401 without cookie). Response DTOs with Swagger decorators.
 - [x] Regenerate the web client (`api:download`, `api:generate`) and add the stats entity (`entities/patient-stats`: query hook, public `index.ts`).
 - [ ] `KamStatsCard` (view-level section on the patient page): tab control (keyboard accessible, selected tab exposed), Last session summary (hours, date, start/end, averages, totals), skeleton, error with Retry, empty state "Stats unavailable. Patient hasn't connected KAM device".
