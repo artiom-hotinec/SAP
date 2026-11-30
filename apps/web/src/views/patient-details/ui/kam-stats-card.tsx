@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { usePatientStatsQuery } from '@/entities/patient-stats';
-import type { LastSessionStatsDto } from '@/shared/api';
+import type { ComparisonDto, LastSessionStatsDto } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
 import { CompareStats } from './compare-stats';
 import { LastSessionCharts } from './last-session-charts';
@@ -65,7 +65,7 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
           <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
         )
       ) : tab === 'compare' ? (
-        data.comparison ? (
+        data.comparison && hasKamAverages(data.comparison) ? (
           <CompareStats comparison={data.comparison} />
         ) : (
           <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
@@ -103,6 +103,13 @@ function LastSessionSummary({ session }: { session: LastSessionStatsDto }) {
       </dl>
       <LastSessionCharts session={session} />
     </div>
+  );
+}
+
+/** A patient with no sessions has no KAM averages: show the same empty state as the other tabs. */
+function hasKamAverages(c: ComparisonDto) {
+  return [c.bloodOxygen, c.heartRate, c.snoringHours].some(
+    (m) => m.kam !== null,
   );
 }
 
