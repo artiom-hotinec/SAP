@@ -20,6 +20,11 @@ import { toDate } from '../common/date.helper.js';
 import { UpdatePatientDto } from './dto/UpdatePatientDto.js';
 import { StorageService } from '../storage/storage.service.js';
 import { normalizeAvatar } from './lib/avatar.js';
+import {
+  PatientStatsQueryDto,
+  PatientStatsRange,
+} from './dto/PatientStatsQueryDto.js';
+import { PatientStatsDto } from './dto/PatientStatsDto.js';
 import { randomUUID } from 'node:crypto';
 
 @Injectable()
@@ -103,6 +108,31 @@ export class PatientService {
     });
 
     return toPatientDto(patient);
+  }
+
+  async getStats(
+    userId: string,
+    patientId: string,
+    query: PatientStatsQueryDto,
+  ): Promise<PatientStatsDto> {
+    const me = await this.getCaller(userId);
+    await this.findAccessible(me, patientId, { select: { id: true } });
+
+    const session = await this.db.therapySession.findFirst({
+      where: { patientId },
+      orderBy: { startedAt: 'desc' },
+      select: {
+        id: true,
+        startedAt: true,
+        endedAt: true,
+        usageHours: true,
+        bloodOxygenPct: true,
+        heartRateBpm: true,
+        snoringMinutes: true,
+        movementCount: true,
+      },
+    });
+    return { range: query.range ?? PatientStatsRange.LAST, session };
   }
 
   async createPatient(userId: string, dto: CreatePatientDto) {
