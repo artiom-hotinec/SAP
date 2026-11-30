@@ -23,10 +23,10 @@ export function MetricCard({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-3 rounded-lg border border-grey-500 p-4"
+      className="flex flex-col gap-3 rounded-lg bg-white p-4"
     >
       <header className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1 text-body-md font-bold text-grey-800">
+        <h3 className="flex items-center gap-1 text-body-md font-bold text-blue-300">
           {title}
           <span
             role="img"

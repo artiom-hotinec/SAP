@@ -36,7 +36,7 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
   return (
     <section
       aria-label="KAM Stats"
-      className="flex flex-col gap-4 rounded-lg border border-grey-500 bg-white p-6"
+      className="flex flex-col gap-4 rounded-lg bg-grey-100 p-6"
     >
       <h2 className="text-body-md font-bold text-grey-800">KAM Stats</h2>
       <UiTabBar
