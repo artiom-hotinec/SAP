@@ -62,12 +62,12 @@ Let providers see a patient's KAM device therapy stats (usage, blood oxygen, hea
 
 ## Definition of Done (Acceptance Criteria)
 
-- [ ] The patient page shows a "KAM Stats" card for a patient with sessions, with four tabs and "Last session" selected by default.
+- [x] The patient page shows a "KAM Stats" card for a patient with sessions, with four tabs and "Last session" selected by default.
 - [ ] Last session shows hours, date, start and end time, Blood Oxygen and Heart Rate averages with curves, Snoring total with an event timeline, and Movement total with an event timeline, matching Figma 3519-22900.
 - [ ] 7 sessions and 30 sessions show per-session hours (a ring turns red when usage is below the documented threshold) and, for each of the four metrics, the average and one bar per session, matching Figma 3519-23173 and 3519-23662.
-- [ ] Compare with sleep study shows the 7-session KAM average and the sleep-study value for Blood Oxygen, Heart Rate and Snoring, in consistent units, with the legend, matching Figma 3519-24171.
+- [x] Compare with sleep study shows the 7-session KAM average and the sleep-study value for Blood Oxygen, Heart Rate and Snoring, in consistent units, with the legend, matching Figma 3519-24171.
 - [ ] A patient with fewer sessions than a tab asks for shows the existing sessions and averages over them; no chart shows `NaN`, empty axes or a broken layout.
-- [ ] A patient with no sessions shows "Stats unavailable. Patient hasn't connected KAM device", matching Figma 3519-22574.
+- [x] A patient with no sessions shows "Stats unavailable. Patient hasn't connected KAM device", matching Figma 3519-22574.
 - [ ] A patient with no sleep study shows the KAM averages and a clear "no sleep study" message in the comparison tab.
 - [ ] Each metric card shows Normal or Concerning from API-provided status; the thresholds are listed in the API docs and agreed with the product owner.
 - [ ] The stats endpoint returns 404 for an unknown patient and for a patient of another facility, and 401 without a valid cookie; a covering e2e test exists for each.
@@ -78,8 +78,8 @@ Let providers see a patient's KAM device therapy stats (usage, blood oxygen, hea
 - [ ] Charts have text alternatives, and tab controls work with the keyboard and expose the selected tab to assistive technology.
 - [ ] Loading shows a skeleton shaped like the card; a failed request shows an error with Retry while the rest of the page keeps working.
 - [ ] Browser check as `test@gmail.com`, side by side with the five Figma nodes at 1440 px width, finds no unexplained differences, with no console errors.
-- [ ] `npm run lint`, `npx tsc --noEmit` in both apps, `npm run build`, `npm run test:api` and `npm run test:e2e:api` pass.
-- [ ] `apps/api/CLAUDE.md`, `apps/web/CLAUDE.md`, the root `CLAUDE.md` and the READMEs describe the new endpoint, table, slices and seed script.
+- [x] `npm run lint`, `npx tsc --noEmit` in both apps, `npm run build`, `npm run test:api` and `npm run test:e2e:api` pass.
+- [x] `apps/api/CLAUDE.md`, `apps/web/CLAUDE.md`, the root `CLAUDE.md` and the READMEs describe the new endpoint, table, slices and seed script.
 
 ## Open Questions
 
