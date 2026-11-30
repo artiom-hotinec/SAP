@@ -330,8 +330,49 @@ model TherapySession {
   deviceId String
   device   Device @relation(fields: [deviceId], references: [id], onDelete: Restrict)
 
+  samples SessionSample[]
+  events  SessionEvent[]
+
   createdAt DateTime @default(now())
 
   @@unique([deviceId, startedAt])
   @@index([patientId, startedAt])
+}
+
+enum SessionSampleKind {
+  BLOOD_OXYGEN // value = SpO2 %
+  HEART_RATE // value = bpm
+}
+
+enum SessionEventKind {
+  SNORING
+  MOVEMENT
+}
+
+// Timestamped measurement inside a session (curve points). Removed with the session.
+model SessionSample {
+  id String @id @default(uuid())
+
+  kind  SessionSampleKind
+  at    DateTime
+  value Float
+
+  sessionId String
+  session   TherapySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, kind, at])
+}
+
+// Timestamped event inside a session (timeline marks). Removed with the session.
+model SessionEvent {
+  id String @id @default(uuid())
+
+  kind            SessionEventKind
+  at              DateTime
+  durationSeconds Int              @default(0)
+
+  sessionId String
+  session   TherapySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, kind, at])
 }
