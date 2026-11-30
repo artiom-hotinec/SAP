@@ -5,6 +5,7 @@
 //   node .claude/ralph-start.js              resume from the saved phase
 //   node .claude/ralph-start.js --reset      start again from the first phase
 //   node .claude/ralph-start.js --dry-run    print what would run; no git, claude or PR calls
+//   node .claude/ralph-start.js --skip-preflight   do not check servers, Playwright profile, build dirs
 //
 // The loop lives here (not in a Stop hook) so each session ends normally and nothing nests.
 // It never merges a PR.
@@ -14,6 +15,16 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 process.chdir(root);
+
+// Running under sudo makes root-owned files (dist, .git objects) and root has no Claude login.
+if (typeof process.getuid === 'function' && process.getuid() === 0) {
+  console.error(
+    '⛔ Do not run the driver as root (sudo). Run it as your normal user:\n' +
+      '     node .claude/ralph-start.js\n' +
+      '   If a path is root-owned, fix it once with:  sudo chown -R $USER <path>',
+  );
+  process.exit(1);
+}
 
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has('--dry-run');
@@ -161,6 +172,84 @@ function finishPhase(phase) {
       `Do not merge the PR and do not change code.`,
     ['--model', reviewModel],
   );
+}
+
+/**
+ * Things the headless sessions cannot fix themselves. Checking them once here avoids sessions
+ * that only end in a `blocked` label. Returns a list of problems (empty = ready).
+ */
+function preflight() {
+  const problems = [];
+
+  // Headless `claude -p` uses the stored login. Without it every session ends with
+  // "Not logged in" and the issue's attempts are used up for nothing.
+  const auth = run('claude', ['auth', 'status']);
+  let loggedIn = false;
+  try {
+    loggedIn = JSON.parse(auth.stdout).loggedIn === true;
+  } catch {
+    loggedIn = auth.status === 0;
+  }
+  if (!loggedIn)
+    problems.push('Claude Code is not logged in: run  claude auth login');
+
+  for (const [name, url] of [
+    ['API', 'http://localhost:3003/api/docs-yaml'],
+    ['web app', 'http://localhost:3000'],
+  ]) {
+    const res = run('curl', [
+      '-s',
+      '-o',
+      '/dev/null',
+      '-w',
+      '%{http_code}',
+      '--max-time',
+      '5',
+      url,
+    ]);
+    if (res.stdout === '000' || res.status !== 0)
+      problems.push(`${name} is not reachable at ${url} (start it first).`);
+  }
+
+  // The Playwright MCP shares one Chrome profile; a browser left open by another
+  // Claude Code window makes every headless session fail with "Browser is already in use".
+  const ps = run('ps', ['-axo', 'pid,command']);
+  const chrome = ps.stdout
+    .split('\n')
+    .filter((l) => /mcp-chrome/.test(l) && !/Helper|--type=/.test(l));
+  if (chrome.length > 0)
+    problems.push(
+      `A Playwright browser already uses the MCP profile (pid ${chrome[0].trim().split(/\s+/)[0]}). ` +
+        `Close it (browser_close in the other Claude Code session) and re-run.`,
+    );
+
+  // A root-owned build directory (from an earlier sudo run) makes `npm run build` fail.
+  for (const dir of ['apps/api/dist', 'apps/web/.next']) {
+    if (!fs.existsSync(dir)) continue;
+    try {
+      fs.accessSync(dir, fs.constants.W_OK);
+    } catch {
+      problems.push(`${dir} is not writable: run  sudo chown -R $USER ${dir}`);
+    }
+  }
+  return problems;
+}
+
+if (!args.has('--skip-preflight')) {
+  const problems = preflight();
+  if (problems.length > 0) {
+    const text = problems.map((p) => `  - ${p}`).join('\n');
+    if (dryRun)
+      console.warn(`⚠️ Preflight problems (dry run continues):\n${text}`);
+    else
+      fail(
+        `Preflight failed, nothing was started:\n${text}\n` +
+          `Fix these, or re-run with --skip-preflight.`,
+      );
+  } else
+    console.log(
+      '✅ Preflight: API, web app, Playwright profile and build dirs are fine.',
+    );
 }
 
 while (state.phaseIndex < phases.length) {

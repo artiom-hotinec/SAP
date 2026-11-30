@@ -26,6 +26,8 @@ The session is non-interactive: nobody can answer questions or approve prompts.
 - Figma: the file key is `FIGMA_FILE_KEY` in `.env` (read only that line, never print `FIGMA_API_TOKEN`). Node IDs are in `docs/prd-patient-page.md`.
 - Dev servers are expected on `localhost:3003` (api) and `localhost:3000` (web). Sign in as `test@gmail.com` / `1234`. That user needs a `Provider` row and patients in its facility, otherwise `GET /api/patients` returns 403; if it still gets 403, mark the issue blocked and say so.
 - Never start `npm run dev:*` servers that outlive the session; if the check needs a running app and it is not up, treat that as blocked.
+- Playwright MCP: one browser profile is shared, so only one session can use it at a time. When the browser check is finished (or fails), call `browser_close` before you stop, otherwise the next session fails with "Browser is already in use".
+- If the Playwright MCP fails with "Browser is already in use for …/mcp-chrome-…", another session (usually an interactive Claude Code window) holds the profile. Do not retry, do not kill processes. Mark the issue blocked and ask the human to close that browser (`browser_close` in the interactive session). Do the parts that need no browser first.
 
 ## Completion Rules
 

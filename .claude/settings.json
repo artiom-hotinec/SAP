@@ -1,4 +1,32 @@
 {
+  "enabledMcpjsonServers": ["playwright"],
+  "permissions": {
+    "allow": [
+      "Edit(/**)",
+      "Bash(npm run test)",
+      "Bash(npm run test:e2e)",
+      "Bash(npm run test:web)",
+      "Bash(npm test)",
+      "Bash(npx vitest run*)",
+      "Bash(git *)",
+      "Bash(gh *)",
+      "Bash(npx prisma *)",
+      "Bash(npm run *)",
+      "Bash(npx tsc *)",
+      "Bash(npx eslint *)",
+      "Bash(npx prettier *)",
+      "Bash(node --check apps/api/prisma/*)",
+      "Bash(node --env-file=apps/api/.env apps/api/prisma/*)",
+      "Bash(curl -s http://localhost:*)",
+      "Bash(curl -s -o /dev/null -w %{http_code} http://localhost:*)",
+      "mcp__playwright",
+      "mcp__figma__create_session",
+      "mcp__figma__get_screenshot",
+      "mcp__figma__get_design_context",
+      "mcp__figma__get_metadata",
+      "mcp__figma__get_variable_defs"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {
