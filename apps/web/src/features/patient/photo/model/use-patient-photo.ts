@@ -32,14 +32,14 @@ export function usePatientPhoto(id: string) {
   return {
     error,
     isPending: upload.isPending || remove.isPending,
-    upload: (file: File) => {
+    upload: (file: File, options?: { onSuccess?: () => void }) => {
       const message = validatePhotoFile(file);
       if (message) {
         setError(message);
         return;
       }
       setError(null);
-      upload.mutate({ id, file });
+      upload.mutate({ id, file }, options);
     },
     remove: () => {
       setError(null);

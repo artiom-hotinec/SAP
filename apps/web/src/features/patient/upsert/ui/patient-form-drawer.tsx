@@ -1,9 +1,8 @@
 'use client';
 
 import { useId } from 'react';
-import type { PatientDto } from '@/shared/api';
 import { UiButton } from '@/shared/ui/ui-button';
-import { UiFormModal } from '@/shared/ui/ui-form-modal';
+import { UiDrawer } from '@/shared/ui/ui-drawer';
 import { UiStepper } from '@/shared/ui/ui-stepper';
 import { PATIENT_FORM_STEPS } from '../config/steps';
 import { usePatientForm } from '../model/use-patient-form';
@@ -13,22 +12,16 @@ import { PersonalInfoStep } from './steps/personal-info-step';
 import { ProviderStep } from './steps/provider-step';
 import { SleepStudyStep } from './steps/sleep-study-step';
 
-export interface PatientFormModalProps {
+export interface PatientFormDrawerProps {
   open: boolean;
   onClose: () => void;
-  /** Edit this patient; omitted = create a new one. */
-  patient?: PatientDto;
 }
 
 /**
  * Mount it only while it is open: the form state lives here, so each mount
  * starts from an empty form (or the patient's values).
  */
-export function PatientFormModal({
-  open,
-  onClose,
-  patient,
-}: PatientFormModalProps) {
+export function PatientFormDrawer({ open, onClose }: PatientFormDrawerProps) {
   const formId = useId();
   const {
     form,
@@ -39,12 +32,12 @@ export function PatientFormModal({
     onSubmit,
     isPending,
     serverError,
-  } = usePatientForm({ patient, onDone: onClose });
+  } = usePatientForm({ onDone: onClose });
 
   return (
-    <UiFormModal
+    <UiDrawer
       open={open}
-      title={patient ? 'Edit Patient' : 'New Patient'}
+      title="New Patient"
       onClose={onClose}
       stepper={
         <UiStepper
@@ -90,6 +83,6 @@ export function PatientFormModal({
         {step === 4 && <SleepStudyStep form={form} />}
         {step === 5 && <DeviceStep form={form} />}
       </form>
-    </UiFormModal>
+    </UiDrawer>
   );
 }

@@ -1,9 +1,9 @@
 'use client';
 
 import clsx from 'clsx';
+import Image from 'next/image';
 import { useState } from 'react';
 import type { PatientDto } from '@/shared/api';
-import { UiIconButton } from '@/shared/ui/ui-icon-button';
 import { UiModal } from '@/shared/ui/ui-modal';
 import { useDeletePatient } from '../model/use-delete-patient';
 
@@ -32,17 +32,21 @@ export function DeletePatientButton({
           Couldn’t delete
         </span>
       )}
-      <UiIconButton
-        icon="/icons/trash.svg"
+      <button
+        type="button"
         aria-label={`Delete patient ${name}`}
         aria-haspopup="dialog"
         disabled={isPending}
         aria-busy={isPending || undefined}
         onClick={() => setConfirming(true)}
-      />
+        className="inline-flex cursor-pointer items-center gap-2 text-body-md font-bold text-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Image src="/icons/trash.svg" alt="" width={24} height={24} />
+        Delete patient
+      </button>
       <UiModal
         open={confirming}
-        title={`Delete ${name}?`}
+        title="Are you sure you want to delete this patient?"
         onConfirm={handleConfirm}
         onClose={() => setConfirming(false)}
       />

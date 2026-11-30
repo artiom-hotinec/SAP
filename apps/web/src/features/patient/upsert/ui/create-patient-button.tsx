@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { UiAddButton } from '@/shared/ui/ui-add-button';
-import { PatientFormModal } from './patient-form-modal';
+import { PatientFormDrawer } from './patient-form-drawer';
 
 export interface CreatePatientButtonProps {
   className?: string;
@@ -19,7 +19,7 @@ export function CreatePatientButton({ className }: CreatePatientButtonProps) {
         className={className}
         onClick={() => setOpen(true)}
       />
-      {open && <PatientFormModal open onClose={() => setOpen(false)} />}
+      {open && <PatientFormDrawer open onClose={() => setOpen(false)} />}
     </>
   );
 }

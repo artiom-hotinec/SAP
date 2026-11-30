@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PatientDocumentDto } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
+import { UiIconDownload } from '@/shared/ui/icons/ui-icon-download';
 import { getPatientDocumentUrl } from '../api/documents';
 
 export interface DocumentListProps {
@@ -57,29 +58,33 @@ export function DocumentList({
     );
   }
   if (!documents || documents.length === 0) {
-    return <p className="text-body-md text-grey-700">No documents yet.</p>;
+    return <p className="text-body-md text-grey-700">No documents</p>;
   }
   const sorted = [...documents].sort((a, b) =>
     b.uploadedAt.localeCompare(a.uploadedAt),
   );
   return (
-    <ul className="flex flex-col divide-y divide-grey-500">
+    <ul className="flex flex-col gap-3">
       {sorted.map((d) => (
-        <li key={d.id} className="flex items-center justify-between gap-4 py-3">
-          <div className="min-w-0">
+        <li key={d.id} className="flex items-center justify-between gap-3">
+          <p
+            title={`${formatSize(d.size)} · ${formatDate(d.uploadedAt)}`}
+            className="min-w-0 truncate text-body-md text-grey-700"
+          >
+            {d.name}
+          </p>
+          <div className="flex shrink-0 items-center gap-3">
             <a
               href={getPatientDocumentUrl(patientId, d.id)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-body-md break-all text-blue-200 underline"
+              aria-label={`Download ${d.name}`}
+              className="text-blue-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-200"
             >
-              {d.name}
+              <UiIconDownload className="size-5" />
             </a>
-            <p className="text-body-sm text-grey-700">
-              {formatSize(d.size)} · {formatDate(d.uploadedAt)}
-            </p>
+            {renderActions?.(d)}
           </div>
-          {renderActions?.(d)}
         </li>
       ))}
     </ul>

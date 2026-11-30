@@ -8,18 +8,18 @@ export interface PatientClinicalInfoProps extends HTMLAttributes<HTMLElement> {
   patient: PatientDto;
 }
 
-/**
- * Provider and last appointment. `PatientDto` has no mask fitting / sleep study
- * data, so only what it provides is shown.
- */
+/** Provider and last appointment card. */
 export function PatientClinicalInfo({
   patient,
   className,
   ...props
 }: PatientClinicalInfoProps) {
+  const lastAppointment =
+    patient.clinicalInfo?.lastAppointment ?? patient.lastAppointment;
+
   return (
     <section
-      aria-label="Clinical info"
+      aria-label="Provider"
       className={clsx(
         'flex gap-20.75 rounded-lg border border-grey-500 bg-white px-6 py-6',
         className,
@@ -33,11 +33,7 @@ export function PatientClinicalInfo({
       />
       <UiReadonlyField
         label="Last Appointment"
-        value={
-          patient.lastAppointment
-            ? formatDateUtc(patient.lastAppointment)
-            : '--'
-        }
+        value={lastAppointment ? formatDateUtc(lastAppointment) : '--'}
         className="w-55"
       />
     </section>

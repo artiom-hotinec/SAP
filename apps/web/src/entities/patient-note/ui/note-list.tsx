@@ -44,21 +44,24 @@ export function NoteList({
     );
   }
   if (!notes || notes.length === 0) {
-    return <p className="text-body-md text-grey-700">No notes yet.</p>;
+    return <p className="text-body-md text-grey-700">No notes</p>;
   }
   const sorted = [...notes].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt),
   );
   return (
-    <ul className="flex max-h-96 flex-col gap-3 overflow-y-auto">
+    <ul className="flex max-h-96 flex-col gap-4 overflow-y-auto">
       {sorted.map((n) => (
-        <li key={n.id} className="rounded-lg bg-grey-200 px-4 py-3">
-          <p className="text-body-md wrap-break-word whitespace-pre-wrap text-grey-800">
-            {n.body}
+        <li key={n.id} className="grid grid-cols-[6rem_1fr] gap-3">
+          <p className="text-body-sm text-grey-700">
+            {formatDateTime(n.createdAt)}
           </p>
-          <p className="mt-1 text-body-sm text-grey-700">
-            {n.authorName} · {formatDateTime(n.createdAt)}
-          </p>
+          <div className="min-w-0">
+            <p className="text-body-md wrap-break-word whitespace-pre-wrap text-grey-800">
+              {n.body}
+            </p>
+            <p className="mt-1 text-body-sm text-grey-600">{n.authorName}</p>
+          </div>
         </li>
       ))}
     </ul>

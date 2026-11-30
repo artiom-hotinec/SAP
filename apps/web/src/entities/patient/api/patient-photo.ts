@@ -8,7 +8,7 @@ import type { ErrorType, PatientDto } from '@/shared/api';
 
 /**
  * Cache-busting key per patient. `PatientDto` has no photo timestamp, so the
- * client keeps a version that is bumped after every upload or delete; the photo
+ * client keeps a version that is bumped after every upload; the photo
  * URL changes with it and the browser refetches the image.
  */
 export const patientPhotoVersionQueryKey = (id: string) =>
@@ -63,13 +63,10 @@ export function useUploadPatientPhotoMutation(
 export function useDeletePatientPhotoMutation(
   options?: PhotoMutationOptions<string>,
 ) {
-  const queryClient = useQueryClient();
+  // No cache-busting here: once the refetched patient has `hasPhoto: false`,
+  // the avatar stops requesting the image.
   return useMutation({
     ...options,
     mutationFn: (id: string) => patientControllerDeletePhoto(id),
-    onSuccess: (data, id, onMutateResult, context) => {
-      bumpPhotoVersion(queryClient, id);
-      return options?.onSuccess?.(data, id, onMutateResult, context);
-    },
   });
 }
