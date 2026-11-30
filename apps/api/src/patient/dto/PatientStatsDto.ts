@@ -150,6 +150,35 @@ export class RangeSummaryDto {
   statuses: RangeStatusesDto;
 }
 
+export class MetricPairDto {
+  @ApiProperty({ type: Number, nullable: true, description: 'KAM average' })
+  kam: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Sleep-study value; null without a sleep study',
+  })
+  sleepStudy: number | null;
+}
+
+export class ComparisonDto {
+  @ApiProperty({ description: 'The patient has any sleep-study value' })
+  hasSleepStudy: boolean;
+
+  @ApiProperty({ type: MetricPairDto, description: 'Percent' })
+  bloodOxygen: MetricPairDto;
+
+  @ApiProperty({ type: MetricPairDto, description: 'BPM' })
+  heartRate: MetricPairDto;
+
+  @ApiProperty({
+    type: MetricPairDto,
+    description: 'Hours on both sides (KAM minutes are converted)',
+  })
+  snoringHours: MetricPairDto;
+}
+
 export class PatientStatsDto {
   @ApiProperty({ enum: PatientStatsRange, enumName: 'PatientStatsRange' })
   range: PatientStatsRange;
@@ -168,4 +197,12 @@ export class PatientStatsDto {
     description: 'Set for range=7 and range=30, otherwise null',
   })
   summary: RangeSummaryDto | null;
+
+  @ApiProperty({
+    type: ComparisonDto,
+    nullable: true,
+    description:
+      'range=compare: 7-session KAM averages next to the sleep-study values, otherwise null',
+  })
+  comparison: ComparisonDto | null;
 }

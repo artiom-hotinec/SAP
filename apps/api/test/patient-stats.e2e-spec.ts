@@ -233,7 +233,12 @@ describe('Patient stats (e2e)', () => {
   it('returns a null session for a patient without sessions', async () => {
     const p = await makePatient();
     const res = await get(url(p.id)).expect(200);
-    expect(res.body).toEqual({ range: 'last', session: null, summary: null });
+    expect(res.body).toEqual({
+      range: 'last',
+      session: null,
+      summary: null,
+      comparison: null,
+    });
   });
 
   it("returns the newest session's summary (range defaults to last)", async () => {
@@ -441,7 +446,7 @@ describe('Patient stats (e2e)', () => {
     it('returns the newest 7 sessions oldest first with averages', async () => {
       const p = await makePatient();
       await seed(p.id, 10);
-      const body = (await get(url(p.id, '?range=7')).expect(200)).body as any;
+      const body = (await get(url(p.id, '?range=7')).expect(200)).body;
       expect(body.range).toBe('7');
       expect(body.session).toBeNull();
       expect(body.summary.requested).toBe(7);
@@ -470,7 +475,7 @@ describe('Patient stats (e2e)', () => {
     it('returns up to 30 sessions for range=30', async () => {
       const p = await makePatient();
       await seed(p.id, 32);
-      const body = (await get(url(p.id, '?range=30')).expect(200)).body as any;
+      const body = (await get(url(p.id, '?range=30')).expect(200)).body;
       expect(body.summary.requested).toBe(30);
       expect(body.summary.sessions).toHaveLength(30);
     });
@@ -478,14 +483,14 @@ describe('Patient stats (e2e)', () => {
     it('handles fewer sessions than asked', async () => {
       const p = await makePatient();
       await seed(p.id, 3);
-      const body = (await get(url(p.id, '?range=7')).expect(200)).body as any;
+      const body = (await get(url(p.id, '?range=7')).expect(200)).body;
       expect(body.summary.sessions).toHaveLength(3);
       expect(body.summary.averages.usageHours).toBe(5.7);
     });
 
     it('returns empty sessions and null averages without sessions', async () => {
       const p = await makePatient();
-      const body = (await get(url(p.id, '?range=30')).expect(200)).body as any;
+      const body = (await get(url(p.id, '?range=30')).expect(200)).body;
       expect(body.summary.sessions).toEqual([]);
       expect(body.summary.averages.usageHours).toBeNull();
       expect(body.summary.statuses.bloodOxygen).toBeNull();
