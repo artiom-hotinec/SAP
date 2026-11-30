@@ -16,8 +16,11 @@ function range(values: number[], unit: string) {
 /** Last session tab: clock ring plus a card per metric. A chart is omitted when its session has no samples. */
 export function LastSessionCharts({
   session,
+  hoursHeader,
 }: {
   session: LastSessionStatsDto;
+  /** Hours, date, start and end shown in the Session Hours card above the ring. */
+  hoursHeader?: React.ReactNode;
 }) {
   const start = time(session.startedAt);
   const end = time(session.endedAt);
@@ -32,18 +35,28 @@ export function LastSessionCharts({
   const movement = session.movementEvents;
 
   return (
-    <div className="grid grid-cols-[auto_1fr] items-start gap-6">
-      <UiClockRing
-        start={start}
-        end={end}
-        summary={`Session length ${session.usageHours.toFixed(1)} hours`}
-        className="w-40"
-      />
+    <div className="grid grid-cols-[minmax(0,1fr)_2fr] items-start gap-4">
+      <section
+        aria-label="Session Hours"
+        className="flex flex-col items-center gap-4 rounded-lg bg-white p-4"
+      >
+        <h3 className="self-start text-body-md font-bold text-blue-300">
+          Session Hours
+        </h3>
+        {hoursHeader}
+        <UiClockRing
+          start={start}
+          end={end}
+          summary={`Session length ${session.usageHours.toFixed(1)} hours`}
+          className="w-40"
+        />
+      </section>
       <div className="grid grid-cols-2 gap-4">
         <MetricCard
           title="Blood Oxygen"
           info="Average blood oxygen saturation during the session"
           value={fmt(session.bloodOxygenPct, '%')}
+          caption="on average"
           status={session.bloodOxygenStatus}
         >
           {spo2.length > 1 && (
@@ -60,7 +73,8 @@ export function LastSessionCharts({
         <MetricCard
           title="Heart Rate"
           info="Average heart rate during the session"
-          value={fmt(session.heartRateBpm, ' bpm')}
+          value={fmt(session.heartRateBpm, '')}
+          caption="BPM on average"
           status={session.heartRateStatus}
         >
           {hr.length > 1 && (
@@ -77,7 +91,8 @@ export function LastSessionCharts({
         <MetricCard
           title="Snoring"
           info="Total time snoring during the session"
-          value={fmt(session.snoringMinutes, ' min')}
+          value={fmt(session.snoringMinutes, '')}
+          caption="minutes total"
           status={session.snoringStatus}
         >
           {snoring.length > 0 && (
@@ -93,6 +108,7 @@ export function LastSessionCharts({
           title="Movement"
           info="Number of movements during the session"
           value={fmt(session.movementCount, '')}
+          caption="movements"
           status={session.movementStatus}
         >
           {movement.length > 0 && (

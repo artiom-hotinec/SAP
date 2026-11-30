@@ -5,6 +5,8 @@ interface MetricCardProps {
   title: string;
   info: string;
   value: string;
+  /** Small text after the headline value, e.g. "on average". */
+  caption?: string;
   status: MetricStatus | null;
   children?: React.ReactNode;
   /** Skip the headline value (the chart carries the values). */
@@ -16,6 +18,7 @@ export function MetricCard({
   title,
   info,
   value,
+  caption,
   status,
   children,
   hideValue,
@@ -40,7 +43,12 @@ export function MetricCard({
         {status && <UiStatusSmiley status={status} />}
       </header>
       {!hideValue && (
-        <p className="text-body-lg font-bold text-grey-800">{value}</p>
+        <p className="flex items-baseline gap-2">
+          <span className="text-h3 text-grey-800">{value}</span>
+          {caption && (
+            <span className="text-body-sm text-grey-600">{caption}</span>
+          )}
+        </p>
       )}
       {children}
     </section>

@@ -26,8 +26,12 @@ export function RangeStats({ summary }: { summary: RangeSummaryDto }) {
   const { averages, statuses } = summary;
   const avgHours = averages.usageHours;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)_2fr] items-start gap-4">
+      <section
+        aria-label="Session Hours"
+        className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      >
+        <h3 className="text-body-md font-bold text-blue-300">Session Hours</h3>
         <p className="text-body-sm text-grey-600">
           Average hours:{' '}
           <span className="text-body-lg font-bold text-grey-800">
@@ -38,7 +42,7 @@ export function RangeStats({ summary }: { summary: RangeSummaryDto }) {
           </span>
         </p>
         <SessionHoursRings summary={summary} />
-      </div>
+      </section>
       <div className="grid grid-cols-2 gap-4">
         {RANGE_METRICS.map((m) => {
           const avg = averages[m.key];
@@ -47,7 +51,8 @@ export function RangeStats({ summary }: { summary: RangeSummaryDto }) {
               key={m.key}
               title={m.title}
               info={INFO[m.key]}
-              value={avg === null ? '--' : `${Math.round(avg)}${m.unit} (avg)`}
+              value={avg === null ? '--' : `${Math.round(avg)}${m.valueUnit}`}
+              caption={m.caption}
               status={statuses[STATUS_KEY[m.key]]}
             >
               <MetricSessionBars

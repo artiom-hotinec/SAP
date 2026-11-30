@@ -16,11 +16,39 @@ export const RANGE_METRICS: {
   key: RangeMetricKey;
   title: string;
   unit: string;
+  /** Unit shown right after the headline value. */
+  valueUnit: string;
+  /** Text after the headline value. */
+  caption: string;
 }[] = [
-  { key: 'bloodOxygenPct', title: 'Blood Oxygen', unit: '%' },
-  { key: 'heartRateBpm', title: 'Heart Rate', unit: ' bpm' },
-  { key: 'snoringMinutes', title: 'Snoring', unit: ' min' },
-  { key: 'movementCount', title: 'Movement', unit: '' },
+  {
+    key: 'bloodOxygenPct',
+    title: 'Blood Oxygen',
+    unit: '%',
+    valueUnit: '%',
+    caption: 'on average',
+  },
+  {
+    key: 'heartRateBpm',
+    title: 'Heart Rate',
+    unit: ' bpm',
+    valueUnit: '',
+    caption: 'BPM on average',
+  },
+  {
+    key: 'snoringMinutes',
+    title: 'Snoring',
+    unit: ' min',
+    valueUnit: '',
+    caption: 'minutes on average',
+  },
+  {
+    key: 'movementCount',
+    title: 'Movement',
+    unit: '',
+    valueUnit: '',
+    caption: 'times on average',
+  },
 ];
 
 /** Hours rings for the sessions of a range, oldest first; red when usage is low. */
