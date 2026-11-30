@@ -22,6 +22,8 @@ export interface UiInputProps extends Omit<
   hint?: string;
   /** Shows a check icon after the hint (the hint's condition is satisfied). */
   hintValid?: boolean;
+  /** Static text at the right end of the field (a unit such as "lbs."). */
+  suffix?: string;
   /** Class names for the outer wrapper (the native input gets the rest of the props). */
   className?: string;
 }
@@ -86,6 +88,7 @@ export function UiInput({
   error,
   hint,
   hintValid,
+  suffix,
   className,
   id,
   placeholder = ' ',
@@ -125,12 +128,21 @@ export function UiInput({
             inputBaseClasses,
             sizeClasses[size].input,
             isPassword && sizeClasses[size].password,
+            suffix && 'pr-16',
             hasError
               ? 'border-red-400'
               : 'border-grey-500 focus:border-blue-200 not-focus:not-placeholder-shown:border-grey-700',
           )}
           {...props}
         />
+        {suffix && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-body-md text-grey-700"
+          >
+            {suffix}
+          </span>
+        )}
         {isPassword && (
           <button
             type="button"

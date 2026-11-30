@@ -9,7 +9,7 @@ import { UiDropdown } from '@/shared/ui/ui-dropdown';
 import { UiInput } from '@/shared/ui/ui-input';
 import { useDeviceForm } from '../model/use-device-form';
 import { validateDeviceId } from '../model/validation';
-import { ScanIcon } from './scan-icon';
+import { UiIconScan } from '@/shared/ui/icons/ui-icon-scan';
 
 // `UiDropdown` treats '' as "nothing selected", so "None" needs its own value.
 const NO_FACILITY = 'none';
@@ -102,7 +102,7 @@ export function DeviceFormDrawer({
       <form id={formId} noValidate onSubmit={onSubmit}>
         {step === 'choose' ? (
           <div className="mx-auto flex w-57 flex-col items-center gap-3 rounded-lg border border-dashed border-grey-500 px-6 py-9">
-            <ScanIcon className="size-12 text-grey-700" />
+            <UiIconScan className="size-12 text-grey-700" />
             {/* Scanning isn't built yet. */}
             <UiButton
               variant="cancel"
