@@ -49,7 +49,7 @@ Open questions in the PRD (thresholds, sampling interval, ingestion, "last sessi
 - [x] Regenerate the client; extend the stats entity types and query key by range.
 - [x] Per-session hours rings (red below the threshold), vertical bar chart (7) and horizontal bar chart (30) with text alternatives.
 - [ ] Wire the 7 and 30 tabs (metric cards with averages and status); keep the selected tab's data cached when switching.
-- [ ] Docs: `apps/api/CLAUDE.md` and `apps/web/CLAUDE.md` for the ranges and bar charts.
+- [x] Docs: `apps/api/CLAUDE.md` and `apps/web/CLAUDE.md` for the ranges and bar charts.
 
 **Tests:** API unit tests for averages, partial ranges (3 of 7 sessions, 1 session) and the ring threshold; e2e for `range=7` and `range=30` shapes. Browser check against both Figma frames, including a patient with only a few sessions; console clean.
 
