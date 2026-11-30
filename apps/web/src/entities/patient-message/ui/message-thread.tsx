@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import type { PatientMessageDto } from '@/shared/api';
 import { PatientMessageDtoDirection } from '@/shared/api';
 import { formatDateTime } from '@/shared/lib';
+import { UiIconChat } from '@/shared/ui/icons/ui-icon-chat';
 
 export interface MessageThreadProps {
   messages: PatientMessageDto[] | undefined;
@@ -46,7 +47,12 @@ export function MessageThread({
     );
   }
   if (!messages || messages.length === 0) {
-    return <p className="text-body-md text-grey-700">No messages yet.</p>;
+    return (
+      <div className="flex flex-col items-center gap-3 py-16">
+        <UiIconChat className="h-14 w-16" />
+        <p className="text-body-md text-grey-700">No messages yet.</p>
+      </div>
+    );
   }
   const sorted = [...messages].sort((a, b) =>
     a.createdAt.localeCompare(b.createdAt),
@@ -62,8 +68,8 @@ export function MessageThread({
             className={clsx(
               'max-w-[75%] rounded-lg px-4 py-3',
               fromProvider
-                ? 'ml-auto bg-blue-50 text-white'
-                : 'bg-grey-200 text-grey-800',
+                ? 'ml-auto bg-blue-300 text-white'
+                : 'bg-white text-grey-800 shadow-sm',
             )}
           >
             <p className="text-body-md wrap-break-word whitespace-pre-wrap">

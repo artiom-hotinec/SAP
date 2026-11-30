@@ -5,7 +5,7 @@ import { useAddNoteMutation } from '@/entities/patient-note';
 import { getAddNoteErrorMessage, validateNoteBody } from './validate-note';
 
 /** Note form state for one patient: draft, validation and add; the list refetches on success. */
-export function useAddNote(patientId: string) {
+export function useAddNote(patientId: string, onDone?: () => void) {
   const [body, setBody] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -13,6 +13,7 @@ export function useAddNote(patientId: string) {
     onSuccess: () => {
       setBody('');
       setError(null);
+      onDone?.();
     },
     onError: (e) => setError(getAddNoteErrorMessage(e)),
   });

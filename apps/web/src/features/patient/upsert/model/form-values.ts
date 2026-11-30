@@ -6,15 +6,8 @@ import type {
   UpdatePatientDto,
 } from '@/shared/api';
 
-/**
- * `deviceId` value in the edit form meaning "leave the device as it is":
- * `PatientDto` doesn't expose the assigned device, so the form can't prefill it.
- */
-export const KEEP_DEVICE = '__keep__';
-
-/** True when `deviceId` names a device (not "none" and not "keep current"). */
-export const hasDevice = (deviceId: string) =>
-  deviceId !== '' && deviceId !== KEEP_DEVICE;
+/** True when `deviceId` names a device (empty = no device). */
+export const hasDevice = (deviceId: string) => deviceId.trim() !== '';
 
 /**
  * Text fields are strings; optional ones (`dob`, `sex`, height, `weightLb`,
@@ -142,12 +135,13 @@ export function toCreateDto(values: PatientFormValues): CreatePatientDto {
 
 const toDay = (value: string | null) => (value ? value.slice(0, 10) : '');
 
-/**
- * Edit-form starting values. `PatientDto` has no clinical-info or device data,
- * so those start blank (device: "keep current") and are sent only when changed.
- */
+const text = (value: number | null | undefined) =>
+  value == null ? '' : String(value);
+
+/** Edit-form starting values, from the patient with its clinical info and device. */
 export function toFormValues(patient: PatientDto): PatientFormValues {
   const height = fromHeightIn(patient.heightIn);
+  const info = patient.clinicalInfo;
 
   return {
     ...EMPTY_PATIENT_VALUES,
@@ -166,8 +160,17 @@ export function toFormValues(patient: PatientDto): PatientFormValues {
     city: patient.city ?? '',
     state: patient.state ?? '',
     providerId: patient.providerId,
-    lastAppointment: toDay(patient.lastAppointment),
-    deviceId: KEEP_DEVICE,
+    lastAppointment: toDay(info?.lastAppointment ?? patient.lastAppointment),
+    maskFitting: info?.maskFitting ?? false,
+    maskFittingDate: toDay(info?.maskFittingDate ?? null),
+    sleepStudy: info?.sleepStudy ?? false,
+    sleepStudyDate: toDay(info?.sleepStudyDate ?? null),
+    atHomeStudy: info?.atHomeStudy ?? false,
+    sleepStudyBloodOxygenPct: text(info?.sleepStudyBloodOxygenPct),
+    sleepStudyHeartRateBpm: text(info?.sleepStudyHeartRateBpm),
+    sleepStudySnoringHours: text(info?.sleepStudySnoringHours),
+    deviceId: patient.device?.deviceId ?? '',
+    prescribedPressure: text(info?.prescribedPressure),
   };
 }
 
@@ -238,11 +241,12 @@ export function toUpdateDto(
   }
   if (Object.keys(clinicalInfo).length > 0) dto.clinicalInfo = clinicalInfo;
 
-  if (values.deviceId === '') {
-    dto.device = null;
-  } else if (values.deviceId !== KEEP_DEVICE) {
-    dto.device = full.device;
-  }
+  const deviceChanged =
+    changed('deviceId') ||
+    (hasDevice(values.deviceId) && changed('prescribedPressure'));
+
+  if (deviceChanged)
+    dto.device = hasDevice(values.deviceId) ? full.device : null;
 
   return dto;
 }

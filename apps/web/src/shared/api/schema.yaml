@@ -1135,6 +1135,71 @@ components:
         - FEMALE
         - MALE
         - OTHER
+    PatientClinicalInfoDto:
+      type: object
+      properties:
+        prescribedPressure:
+          type: number
+          nullable: true
+          description: Prescribed pressure in cmH2O (the min of the stored range)
+        maskFitting:
+          type: boolean
+        maskFittingDate:
+          type: string
+          format: date-time
+          nullable: true
+        sleepStudy:
+          type: boolean
+        sleepStudyDate:
+          type: string
+          format: date-time
+          nullable: true
+        atHomeStudy:
+          type: boolean
+        lastAppointment:
+          type: string
+          format: date-time
+          nullable: true
+        sleepStudyBloodOxygenPct:
+          type: number
+          nullable: true
+        sleepStudyHeartRateBpm:
+          type: number
+          nullable: true
+        sleepStudySnoringHours:
+          type: number
+          nullable: true
+      required:
+        - prescribedPressure
+        - maskFitting
+        - maskFittingDate
+        - sleepStudy
+        - sleepStudyDate
+        - atHomeStudy
+        - lastAppointment
+        - sleepStudyBloodOxygenPct
+        - sleepStudyHeartRateBpm
+        - sleepStudySnoringHours
+    PatientDeviceDto:
+      type: object
+      properties:
+        deviceId:
+          type: string
+          description: The long GS1-style device ID
+        modelName:
+          type: string
+        manufactureDate:
+          type: string
+          format: date-time
+        lastConnectedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - deviceId
+        - modelName
+        - manufactureDate
+        - lastConnectedAt
     PatientDto:
       type: object
       properties:
@@ -1189,6 +1254,20 @@ components:
         registered:
           type: boolean
           description: Has the patient registered in the mobile app (userId set)
+        hasPhoto:
+          type: boolean
+          description: Has a photo (GET /patients/:id/photo)
+        clinicalInfo:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/PatientClinicalInfoDto'
+        device:
+          nullable: true
+          description: The device assigned to the patient, if any
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/PatientDeviceDto'
         createdAt:
           type: string
           format: date-time
@@ -1211,6 +1290,9 @@ components:
         - providerName
         - lastAppointment
         - registered
+        - hasPhoto
+        - clinicalInfo
+        - device
         - createdAt
     CreatePatientClinicalInfoDto:
       type: object

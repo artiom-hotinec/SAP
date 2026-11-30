@@ -434,6 +434,9 @@ describe('Patients (e2e)', () => {
         providerName: 'Elayne Badrigian',
         lastAppointment: null,
         registered: false,
+        hasPhoto: false,
+        clinicalInfo: null,
+        device: null,
         createdAt: p.createdAt.toISOString(),
       });
     });
@@ -765,6 +768,12 @@ describe('Patients (e2e)', () => {
         });
         expect(info.prescribedPressureMin).toBe(10);
         expect(info.prescribedPressureMax).toBe(10);
+
+        // The response and a later GET expose the clinical info and the device.
+        const got = one(await authed.get(`/patients/${id}`).expect(200));
+        expect(got.hasPhoto).toBe(false);
+        expect(got.clinicalInfo?.prescribedPressure).toBe(10);
+        expect(got.device?.deviceId).toBe(device.deviceId);
       });
 
       it('accepts a device that belongs to no facility yet', async () => {

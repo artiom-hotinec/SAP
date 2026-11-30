@@ -7,11 +7,22 @@ import { useAddNote } from '../model/use-add-note';
 
 export interface NoteComposerProps {
   patientId: string;
+  /** Called after a note was added. */
+  onDone?: () => void;
+  /** Shows a Cancel button that calls this. */
+  onCancel?: () => void;
 }
 
 /** Textarea + Add note button for a new patient note, with validation and error display. */
-export function NoteComposer({ patientId }: NoteComposerProps) {
-  const { body, error, isPending, onChange, submit } = useAddNote(patientId);
+export function NoteComposer({
+  patientId,
+  onDone,
+  onCancel,
+}: NoteComposerProps) {
+  const { body, error, isPending, onChange, submit } = useAddNote(
+    patientId,
+    onDone,
+  );
   const errorId = `note-error-${patientId}`;
 
   return (
@@ -60,6 +71,11 @@ export function NoteComposer({ patientId }: NoteComposerProps) {
           >
             {body.length}/{MAX_NOTE_LENGTH}
           </span>
+          {onCancel && (
+            <UiButton variant="cancel" onClick={onCancel}>
+              Cancel
+            </UiButton>
+          )}
           <UiButton
             type="submit"
             disabled={isPending}

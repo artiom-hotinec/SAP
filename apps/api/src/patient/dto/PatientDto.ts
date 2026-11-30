@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { $Enums } from '../../generated/prisma/client.js';
+import { PatientClinicalInfoDto } from './PatientClinicalInfoDto.js';
+import { PatientDeviceDto } from './PatientDeviceDto.js';
 
 export class PatientDto {
   @ApiProperty()
@@ -61,6 +63,19 @@ export class PatientDto {
     description: 'Has the patient registered in the mobile app (userId set)',
   })
   registered: boolean;
+
+  @ApiProperty({ description: 'Has a photo (GET /patients/:id/photo)' })
+  hasPhoto: boolean;
+
+  @ApiProperty({ type: PatientClinicalInfoDto, nullable: true })
+  clinicalInfo: PatientClinicalInfoDto | null;
+
+  @ApiProperty({
+    type: PatientDeviceDto,
+    nullable: true,
+    description: 'The device assigned to the patient, if any',
+  })
+  device: PatientDeviceDto | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt: Date;

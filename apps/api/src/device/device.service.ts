@@ -66,14 +66,7 @@ export class DeviceService {
       orderBy,
     });
 
-    return devices.map((device) => ({
-      id: device.id,
-      deviceId: device.deviceId,
-      modelName: device.deviceModel.name,
-      facilityName: device.facility?.name ?? null,
-      manufactureDate: device.manufactureDate,
-      lastConnectedAt: device.lastConnectedAt,
-    }));
+    return devices.map((device) => toDeviceDto(device));
   }
 
   async createDevice(dto: AddDeviceItemDto) {

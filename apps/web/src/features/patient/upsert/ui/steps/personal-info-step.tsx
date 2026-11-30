@@ -9,6 +9,7 @@ import {
   validateWeight,
 } from '@/entities/patient';
 import { Sex } from '@/shared/api';
+import { UiDateSelect } from '@/shared/ui/ui-date-select';
 import { UiDropdown } from '@/shared/ui/ui-dropdown';
 import { UiInput } from '@/shared/ui/ui-input';
 import { validateDob } from '../../model/validation';
@@ -34,7 +35,7 @@ export function PersonalInfoStep({ form }: PatientStepProps) {
     name: ['heightFeet', 'heightInches'],
   });
 
-  // Height is two inputs but one rule: the error lives on `heightFeet`.
+  // Height is two dropdowns but one rule: the error lives on `heightFeet`.
   register('heightFeet', {
     validate: () =>
       validateHeight(getValues('heightFeet'), getValues('heightInches')),
@@ -51,41 +52,47 @@ export function PersonalInfoStep({ form }: PatientStepProps) {
       <div className="flex items-start gap-4">
         <UiInput
           label="First name"
+          placeholder="Patient’s first name"
           autoComplete="off"
           error={errors.firstName?.message}
           {...register('firstName', { validate: validateFirstName })}
         />
         <UiInput
           label="Last name"
+          placeholder="Patient’s last name"
           autoComplete="off"
           error={errors.lastName?.message}
           {...register('lastName', { validate: validateLastName })}
         />
       </div>
-      <div className="flex items-start gap-4">
-        <UiInput
-          label="Date of birth (Optional)"
-          placeholder="YYYY-MM-DD"
-          autoComplete="off"
-          error={errors.dob?.message}
-          {...register('dob', { validate: (value) => validateDob(value) })}
-        />
-        <div className="min-w-0 flex-1">
-          <Controller
-            control={control}
-            name="sex"
-            render={({ field }) => (
-              <UiDropdown
-                label="Sex (Optional)"
-                placeholder="Select"
-                options={SEX_OPTIONS}
-                value={field.value}
-                onChange={field.onChange}
-              />
-            )}
+      <Controller
+        control={control}
+        name="dob"
+        rules={{ validate: (value) => validateDob(value) }}
+        render={({ field, fieldState }) => (
+          <UiDateSelect
+            label="Date of Birth"
+            value={field.value}
+            onChange={field.onChange}
+            error={fieldState.error?.message}
           />
-        </div>
-      </div>
+        )}
+      />
+      <Controller
+        control={control}
+        name="sex"
+        render={({ field }) => (
+          <div className="w-40">
+            <UiDropdown
+              label="Sex"
+              placeholder="Select"
+              options={SEX_OPTIONS}
+              value={field.value}
+              onChange={field.onChange}
+            />
+          </div>
+        )}
+      />
       <div className="flex items-start gap-4">
         <PatientHeightField
           feet={feet}
@@ -94,28 +101,35 @@ export function PersonalInfoStep({ form }: PatientStepProps) {
           onInchesChange={(value) => setHeight('heightInches', value)}
           error={errors.heightFeet?.message}
         />
-        <UiInput
-          label="Weight (lb)"
-          inputMode="numeric"
-          autoComplete="off"
-          error={errors.weightLb?.message}
-          {...register('weightLb', { validate: validateWeight })}
-        />
+        <div className="w-37">
+          <UiInput
+            label="Weight"
+            suffix="lbs."
+            inputMode="numeric"
+            autoComplete="off"
+            error={errors.weightLb?.message}
+            {...register('weightLb', { validate: validateWeight })}
+          />
+        </div>
       </div>
       <UiInput
-        label="Email"
+        label="Email address"
         type="email"
+        placeholder="Patient’s email address"
         autoComplete="off"
         error={errors.email?.message}
         {...register('email', { validate: validateEmail })}
       />
-      <UiInput
-        label="Phone"
-        autoComplete="off"
-        inputMode="tel"
-        error={errors.phone?.message}
-        {...register('phone', { validate: validatePhone })}
-      />
+      <div className="w-2/3">
+        <UiInput
+          label="Phone number"
+          placeholder="Patient’s phone number"
+          autoComplete="off"
+          inputMode="tel"
+          error={errors.phone?.message}
+          {...register('phone', { validate: validatePhone })}
+        />
+      </div>
     </div>
   );
 }

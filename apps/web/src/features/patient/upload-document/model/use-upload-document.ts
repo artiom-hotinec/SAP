@@ -8,10 +8,13 @@ import {
 } from './validate-document';
 
 /** Validates a file client-side, then uploads it; the entity refetches the list on success. */
-export function useUploadDocument(patientId: string) {
+export function useUploadDocument(patientId: string, onDone?: () => void) {
   const [error, setError] = useState<string | null>(null);
   const mutation = useUploadDocumentMutation({
-    onSuccess: () => setError(null),
+    onSuccess: () => {
+      setError(null);
+      onDone?.();
+    },
     onError: (e) => setError(getDocumentErrorMessage(e)),
   });
 

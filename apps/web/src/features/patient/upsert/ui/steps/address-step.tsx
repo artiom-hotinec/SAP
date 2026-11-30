@@ -25,12 +25,14 @@ export function AddressStep({ form }: PatientStepProps) {
         error={errors.address?.message}
         {...register('address', { validate: validateAddress })}
       />
-      <div className="flex items-start gap-4">
+      <div className="w-2/3">
         <UiInput
           label="Unit/Suite (Optional)"
           autoComplete="off"
           {...register('unit')}
         />
+      </div>
+      <div className="w-2/3">
         <UiInput
           label="Zip code"
           autoComplete="off"
@@ -39,30 +41,28 @@ export function AddressStep({ form }: PatientStepProps) {
           {...register('zip', { validate: validateZip })}
         />
       </div>
-      <div className="flex items-start gap-4">
+      <div className="grid grid-cols-[1fr_9.5rem] items-start gap-4">
         <UiInput
           label="City"
           autoComplete="off"
           error={errors.city?.message}
           {...register('city', { validate: validateCity })}
         />
-        <div className="min-w-0 flex-1">
-          <Controller
-            control={control}
-            name="state"
-            rules={{ validate: validateState }}
-            render={({ field, fieldState }) => (
-              <UiDropdown
-                label="State"
-                placeholder="Select"
-                options={US_STATES}
-                value={field.value}
-                onChange={field.onChange}
-                error={fieldState.error?.message}
-              />
-            )}
-          />
-        </div>
+        <Controller
+          control={control}
+          name="state"
+          rules={{ validate: validateState }}
+          render={({ field, fieldState }) => (
+            <UiDropdown
+              label="State"
+              placeholder="Select"
+              options={US_STATES}
+              value={field.value}
+              onChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
       </div>
     </div>
   );

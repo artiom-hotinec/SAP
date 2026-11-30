@@ -217,6 +217,38 @@ export const Sex = {
   OTHER: 'OTHER',
 } as const;
 
+export interface PatientClinicalInfoDto {
+  /**
+   * Prescribed pressure in cmH2O (the min of the stored range)
+   * @nullable
+   */
+  prescribedPressure: number | null;
+  maskFitting: boolean;
+  /** @nullable */
+  maskFittingDate: string | null;
+  sleepStudy: boolean;
+  /** @nullable */
+  sleepStudyDate: string | null;
+  atHomeStudy: boolean;
+  /** @nullable */
+  lastAppointment: string | null;
+  /** @nullable */
+  sleepStudyBloodOxygenPct: number | null;
+  /** @nullable */
+  sleepStudyHeartRateBpm: number | null;
+  /** @nullable */
+  sleepStudySnoringHours: number | null;
+}
+
+export interface PatientDeviceDto {
+  /** The long GS1-style device ID */
+  deviceId: string;
+  modelName: string;
+  manufactureDate: string;
+  /** @nullable */
+  lastConnectedAt: string | null;
+}
+
 export interface PatientDto {
   id: string;
   firstName: string;
@@ -247,6 +279,15 @@ export interface PatientDto {
   lastAppointment: string | null;
   /** Has the patient registered in the mobile app (userId set) */
   registered: boolean;
+  /** Has a photo (GET /patients/:id/photo) */
+  hasPhoto: boolean;
+  /** @nullable */
+  clinicalInfo: PatientClinicalInfoDto | null;
+  /**
+   * The device assigned to the patient, if any
+   * @nullable
+   */
+  device: PatientDeviceDto | null;
   createdAt: string;
 }
 

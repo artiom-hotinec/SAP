@@ -10,7 +10,7 @@ const SEX_LABELS = { FEMALE: 'Female', MALE: 'Male', OTHER: 'Other' } as const;
 
 export interface PatientProfileProps extends HTMLAttributes<HTMLElement> {
   patient: PatientDto;
-  /** Controls shown under the avatar (e.g. the photo upload feature). */
+  /** Controls over the avatar's corner (e.g. the photo "+" badge of the photo feature). */
   avatarActions?: ReactNode;
 }
 
@@ -32,11 +32,11 @@ export function PatientProfile({
       )}
       {...props}
     >
-      <div className="flex flex-col items-center gap-2">
+      <div className="relative size-18.5 shrink-0">
         <PatientAvatar key={patient.id} patient={patient} />
         {avatarActions}
       </div>
-      <div className="grid grid-cols-[repeat(2,220px)] gap-x-20.75 gap-y-6.5">
+      <div className="grid grid-cols-[repeat(2,220px)] gap-x-6 gap-y-6.5">
         <UiReadonlyField label="First Name" value={patient.firstName || '--'} />
         <UiReadonlyField label="Last Name" value={patient.lastName || '--'} />
         <UiReadonlyField

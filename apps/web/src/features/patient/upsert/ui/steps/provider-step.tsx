@@ -1,20 +1,18 @@
 import { Controller, useWatch } from 'react-hook-form';
 import { useProvidersQuery } from '@/entities/provider';
-import { UiCheckbox } from '@/shared/ui/ui-checkbox';
+import { UiDateSelect } from '@/shared/ui/ui-date-select';
 import { UiDropdown } from '@/shared/ui/ui-dropdown';
-import { UiInput } from '@/shared/ui/ui-input';
+import { UiRadioGroup } from '@/shared/ui/ui-radio-group';
 import { validateDateWhen, validateOptionalDate } from '../../model/validation';
 import type { PatientStepProps } from './types';
 
+const YES_NO = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+];
+
 export function ProviderStep({ form }: PatientStepProps) {
-  const {
-    register,
-    control,
-    getValues,
-    setValue,
-    clearErrors,
-    formState: { errors },
-  } = form;
+  const { control, getValues, setValue, clearErrors } = form;
   const maskFitting = useWatch({ control, name: 'maskFitting' });
   const { data: providers = [] } = useProvidersQuery();
 
@@ -33,39 +31,60 @@ export function ProviderStep({ form }: PatientStepProps) {
         name="providerId"
         render={({ field }) => (
           <UiDropdown
-            label="Provider"
+            label="Patient’s Provider"
             options={options}
             value={field.value}
             onChange={field.onChange}
           />
         )}
       />
-      <UiInput
-        label="Last appointment (Optional)"
-        placeholder="YYYY-MM-DD"
-        autoComplete="off"
-        error={errors.lastAppointment?.message}
-        {...register('lastAppointment', { validate: validateOptionalDate })}
+      <Controller
+        control={control}
+        name="lastAppointment"
+        rules={{ validate: validateOptionalDate }}
+        render={({ field, fieldState }) => (
+          <UiDateSelect
+            label="Date of Last Appointment"
+            value={field.value}
+            onChange={field.onChange}
+            error={fieldState.error?.message}
+            yearFrom={new Date().getFullYear() - 10}
+          />
+        )}
       />
-      <UiCheckbox
-        label="Mask fitting"
-        {...register('maskFitting', {
-          onChange: (event) => {
-            if (!event.target.checked) setValue('maskFittingDate', '');
-            clearErrors('maskFittingDate');
-          },
-        })}
+      <Controller
+        control={control}
+        name="maskFitting"
+        render={({ field }) => (
+          <UiRadioGroup
+            label="Had Mask Fitting?"
+            options={YES_NO}
+            value={field.value ? 'yes' : 'no'}
+            onChange={(value) => {
+              field.onChange(value === 'yes');
+              if (value === 'no') setValue('maskFittingDate', '');
+              clearErrors('maskFittingDate');
+            }}
+          />
+        )}
       />
       {maskFitting && (
-        <UiInput
-          label="Mask fitting date"
-          placeholder="YYYY-MM-DD"
-          autoComplete="off"
-          error={errors.maskFittingDate?.message}
-          {...register('maskFittingDate', {
+        <Controller
+          control={control}
+          name="maskFittingDate"
+          rules={{
             validate: (value) =>
               validateDateWhen(getValues('maskFitting'), value),
-          })}
+          }}
+          render={({ field, fieldState }) => (
+            <UiDateSelect
+              label="Date of Mask Fitting"
+              value={field.value}
+              onChange={field.onChange}
+              error={fieldState.error?.message}
+              yearFrom={new Date().getFullYear() - 10}
+            />
+          )}
         />
       )}
     </div>

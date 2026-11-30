@@ -15,10 +15,7 @@ export function PatientDocumentsSection({ patientId }: { patientId: string }) {
       aria-label="Documents"
       className="flex flex-col gap-4 rounded-lg border border-grey-500 bg-white p-6"
     >
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-body-lg font-medium text-grey-800">Documents</h2>
-        <UploadDocumentButton patientId={patientId} />
-      </div>
+      <h2 className="text-body-md font-bold text-grey-800">Documents</h2>
       <DocumentList
         patientId={patientId}
         documents={data}
@@ -29,6 +26,7 @@ export function PatientDocumentsSection({ patientId }: { patientId: string }) {
           <DeleteDocumentButton patientId={patientId} document={d} />
         )}
       />
+      <UploadDocumentButton patientId={patientId} />
     </section>
   );
 }
