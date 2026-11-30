@@ -57,6 +57,8 @@ export type {
   PatientMessageDto,
   PatientNoteDto,
   PatientStatsDto,
+  ComparisonDto,
+  MetricPairDto,
   RangeAveragesDto,
   RangeSessionDto,
   RangeStatusesDto,
