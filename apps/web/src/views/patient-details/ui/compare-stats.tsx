@@ -1,9 +1,13 @@
 import type { ComparisonDto, MetricPairDto } from '@/shared/api';
+import { UiIconHeart } from '@/shared/ui/icons/ui-icon-heart';
+import { UiIconO2 } from '@/shared/ui/icons/ui-icon-o2';
+import { UiIconSnoring } from '@/shared/ui/icons/ui-icon-snoring';
 import { MetricCard } from './metric-card';
 
 interface CompareMetric {
   key: 'bloodOxygen' | 'heartRate' | 'snoringHours';
   title: string;
+  icon: React.ReactNode;
   info: string;
   unit: string;
   digits: number;
@@ -16,6 +20,7 @@ const METRICS: CompareMetric[] = [
   {
     key: 'bloodOxygen',
     title: 'Blood Oxygen',
+    icon: <UiIconO2 />,
     info: '7-session KAM average next to the blood oxygen saturation from the sleep study',
     unit: '%',
     digits: 0,
@@ -25,6 +30,7 @@ const METRICS: CompareMetric[] = [
   {
     key: 'heartRate',
     title: 'Heart Rate',
+    icon: <UiIconHeart />,
     info: '7-session KAM average next to the heart rate from the sleep study',
     unit: '',
     digits: 0,
@@ -34,6 +40,7 @@ const METRICS: CompareMetric[] = [
   {
     key: 'snoringHours',
     title: 'Snoring',
+    icon: <UiIconSnoring />,
     info: 'Snoring in hours: the KAM average per session (converted from minutes) next to the sleep study',
     unit: '',
     digits: 1,
@@ -59,6 +66,7 @@ export function CompareStats({ comparison }: { comparison: ComparisonDto }) {
           <MetricCard
             key={m.key}
             title={m.title}
+            icon={m.icon}
             info={m.info}
             value=""
             status={null}
@@ -105,7 +113,7 @@ function PairValues({
     {
       value: pair.kam,
       caption: metric.kamCaption,
-      color: 'text-grey-800',
+      color: 'text-grey-700',
     },
     {
       value: pair.sleepStudy,
@@ -117,10 +125,10 @@ function PairValues({
     <div className="flex flex-col gap-2">
       {rows.map((r) => (
         <p key={r.caption} className="flex items-baseline gap-2">
-          <span className={`text-h3 ${r.color}`}>
+          <span className={`text-h1 ${r.color}`}>
             {format(r.value, metric)}
           </span>
-          <span className="text-body-sm text-grey-600">{r.caption}</span>
+          <span className="text-body-md text-grey-700">{r.caption}</span>
         </p>
       ))}
     </div>

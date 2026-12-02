@@ -1,5 +1,10 @@
 import type { RangeSummaryDto } from '@/shared/api';
+import { UiIconHeart } from '@/shared/ui/icons/ui-icon-heart';
+import { UiIconMovement } from '@/shared/ui/icons/ui-icon-movement';
+import { UiIconO2 } from '@/shared/ui/icons/ui-icon-o2';
+import { UiIconSnoring } from '@/shared/ui/icons/ui-icon-snoring';
 import { MetricCard } from './metric-card';
+import { SessionHoursCard } from './session-hours-card';
 import {
   MetricSessionBars,
   RANGE_METRICS,
@@ -14,6 +19,13 @@ const INFO: Record<RangeMetricKey, string> = {
   movementCount: 'Number of movements per session',
 };
 
+const ICON: Record<RangeMetricKey, React.ReactNode> = {
+  bloodOxygenPct: <UiIconO2 />,
+  heartRateBpm: <UiIconHeart />,
+  snoringMinutes: <UiIconSnoring />,
+  movementCount: <UiIconMovement />,
+};
+
 const STATUS_KEY = {
   bloodOxygenPct: 'bloodOxygen',
   heartRateBpm: 'heartRate',
@@ -26,30 +38,30 @@ export function RangeStats({ summary }: { summary: RangeSummaryDto }) {
   const { averages, statuses } = summary;
   const avgHours = averages.usageHours;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_2fr] items-start gap-4">
-      <section
-        aria-label="Session Hours"
-        className="flex flex-col gap-3 rounded-lg bg-white p-4"
+    <div className="grid grid-cols-3 items-start gap-4">
+      <SessionHoursCard
+        header={
+          <p className="pl-1 text-grey-700">
+            <span className="text-h2">
+              {avgHours === null ? '--' : `${avgHours.toFixed(1)} h`}
+            </span>
+            <span className="ml-2 text-body-md">
+              average ({summary.sessions.length} of {summary.requested}{' '}
+              sessions)
+            </span>
+          </p>
+        }
       >
-        <h3 className="text-body-md font-bold text-blue-300">Session Hours</h3>
-        <p className="text-body-sm text-grey-600">
-          Average hours:{' '}
-          <span className="text-body-lg font-bold text-grey-800">
-            {avgHours === null ? '--' : `${avgHours.toFixed(1)} h`}
-          </span>
-          <span className="ml-2">
-            ({summary.sessions.length} of {summary.requested} sessions)
-          </span>
-        </p>
         <SessionHoursRings summary={summary} />
-      </section>
-      <div className="grid grid-cols-2 gap-4">
+      </SessionHoursCard>
+      <div className="col-span-2 grid grid-cols-2 gap-4">
         {RANGE_METRICS.map((m) => {
           const avg = averages[m.key];
           return (
             <MetricCard
               key={m.key}
               title={m.title}
+              icon={ICON[m.key]}
               info={INFO[m.key]}
               value={avg === null ? '--' : `${Math.round(avg)}${m.valueUnit}`}
               caption={m.caption}

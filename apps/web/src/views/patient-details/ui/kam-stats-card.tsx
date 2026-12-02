@@ -38,9 +38,9 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
   return (
     <section
       aria-label="KAM Stats"
-      className="flex flex-col gap-4 rounded-lg bg-grey-100 p-6"
+      className="flex flex-col gap-4 rounded-lg border border-white-high bg-[#faf8f8] p-6"
     >
-      <h2 className="text-body-md font-bold text-grey-800">KAM Stats</h2>
+      <h2 className="text-h4 text-grey-800">KAM Stats</h2>
       <UiTabBar
         aria-label="KAM Stats range"
         tabs={TABS}
@@ -101,17 +101,17 @@ function LastSessionSummary({ session }: { session: LastSessionStatsDto }) {
       session={session}
       hoursHeader={
         <>
-          <p className="text-h3 text-grey-800">
+          <p className="pl-1 text-h2 text-grey-700">
             {hours}:{String(minutes).padStart(2, '0')}
           </p>
-          <p className="text-center text-body-md font-bold text-grey-800">
+          <p className="text-center text-h4 text-grey-700">
             {formatDate(session.startedAt)}
           </p>
-          <dl className="flex flex-col gap-4">
+          <dl className="flex flex-col gap-10 pl-12">
             {details.map((d) => (
-              <div key={d.label} className="text-center">
-                <dt className="text-body-md text-grey-700">{d.label}</dt>
-                <dd className="text-h2 text-grey-800">{d.value}</dd>
+              <div key={d.label}>
+                <dt className="text-body-lg text-grey-700">{d.label}</dt>
+                <dd className="text-h1 text-grey-700">{d.value}</dd>
               </div>
             ))}
           </dl>

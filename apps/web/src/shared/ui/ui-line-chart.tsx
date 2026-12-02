@@ -1,4 +1,5 @@
-import clsx from 'clsx';
+import { chartDomain, formatDuration } from './chart-scale';
+import { PLOT, UiChartFrame } from './ui-chart-frame';
 
 export interface UiLineChartPoint {
   /** Timestamp in ms. */
@@ -8,34 +9,34 @@ export interface UiLineChartPoint {
 
 export interface UiLineChartProps {
   points: UiLineChartPoint[];
-  /** Screen reader summary, e.g. "Blood oxygen: min 90%, max 98%, average 95%". */
+  /** Session start / end in ms (x axis from 0 to the session length). */
+  start: number;
+  end: number;
+  /** Rotated title on the right, e.g. "blood oxygen". */
+  yTitle: string;
+  /** Screen reader summary, e.g. "Blood oxygen: min 90%, max 98%". */
   summary: string;
-  unit?: string;
   className?: string;
 }
 
-const W = 400;
-const H = 100;
-const PAD = 6;
-
-/** Inline SVG line curve over time. Renders nothing for fewer than 2 points. */
+/** Inline SVG line curve over the session with grid, y ticks and x axis. Nothing for fewer than 2 points. */
 export function UiLineChart({
   points,
+  start,
+  end,
+  yTitle,
   summary,
-  unit = '',
   className,
 }: UiLineChartProps) {
   if (points.length < 2) return null;
 
-  const t0 = points[0].at;
-  const t1 = points[points.length - 1].at;
   const values = points.map((p) => p.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const domain = chartDomain(Math.min(...values), Math.max(...values));
+  const span = Math.max(end - start, 1);
   const x = (at: number) =>
-    PAD + (t1 === t0 ? 0 : ((at - t0) / (t1 - t0)) * (W - 2 * PAD));
+    PLOT.x + 1 + Math.min(Math.max((at - start) / span, 0), 1) * (PLOT.w - 2);
   const y = (v: number) =>
-    max === min ? H / 2 : H - PAD - ((v - min) / (max - min)) * (H - 2 * PAD);
+    PLOT.y + (1 - (v - domain.lo) / (domain.hi - domain.lo)) * PLOT.h;
   const d = points
     .map(
       (p, i) =>
@@ -44,33 +45,23 @@ export function UiLineChart({
     .join(' ');
 
   return (
-    <figure className={clsx('m-0', className)}>
-      <svg
-        role="img"
-        aria-label={summary}
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        className="h-24 w-full text-blue-200"
-      >
-        <path
-          d={d}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <figcaption className="flex justify-between text-body-sm text-grey-600">
-        <span>
-          min {Math.round(min)}
-          {unit}
-        </span>
-        <span>
-          max {Math.round(max)}
-          {unit}
-        </span>
-      </figcaption>
-    </figure>
+    <UiChartFrame
+      summary={summary}
+      yTicks={domain.ticks.map(String)}
+      yTitle={yTitle}
+      xStart="0"
+      xEnd={formatDuration(end - start)}
+      xTitle="session length (hours)"
+      className={className}
+    >
+      <path
+        d={d}
+        fill="none"
+        strokeWidth={2.5}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        className="stroke-blue-200"
+      />
+    </UiChartFrame>
   );
 }

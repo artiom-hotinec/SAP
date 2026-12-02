@@ -96,6 +96,8 @@ export function MetricSessionBars({
     <UiBarChart
       bars={bars}
       orientation={orientation}
+      yTitle={m.title.toLowerCase()}
+      domainMax={metric === 'bloodOxygenPct' ? 100 : undefined}
       summary={`${m.title} per session, ${bars.length} sessions: min ${min}${m.unit}, max ${max}${m.unit}`}
     />
   );

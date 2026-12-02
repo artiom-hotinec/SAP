@@ -20,6 +20,9 @@ export function usePatientStatsQuery(
   return useQuery<PatientStatsDto, ErrorType<unknown>>({
     queryKey: patientStatsQueryKey(patientId, range),
     enabled,
+    // One retry (not the default 3 with backoff) so the error state with Retry shows within seconds.
+    retry: 1,
+    retryDelay: 1000,
     // Each range has its own key; a minute of freshness keeps tab switches from refetching.
     staleTime: 60_000,
     queryFn: ({ signal }) =>
