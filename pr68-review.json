@@ -1,0 +1,61 @@
+{
+  "commit_id": "8d6c306806130576a974faa79d495459a59c0dc4",
+  "event": "COMMENT",
+  "body": "## Review: Phase 12 – KAM Stats (Phases 9–12 of `docs/plan-kam-stats.md`)\n\nOverall the work is solid and closely follows the PRD. The endpoint is scoped through `findAccessible`, so another facility's patient gets a 404. The aggregation is pure and unit-tested (`lib/range-stats.ts`, `compare-stats.ts`, `kam-status.ts`, `downsample.ts`). The DTOs are fully Swagger-decorated, the client is regenerated, the charts are dependency-free inline SVG with `aria-label` summaries, and the `apps/api` / `apps/web` CLAUDE.md files are updated. I found no blocking correctness bugs. The inline comments cover these points, most important first:\n\n**Should fix before merge**\n1. **The `range=compare` e2e test is missing.** Plan Phase 4 and issue #56 require an e2e test for a patient with sleep-study data and one without. `test/patient-stats.e2e-spec.ts` only covers `last`, `7` and `30`.\n2. **Security / repo hygiene:** the checked-in `.claude/settings.json` auto-approves `Bash(git *)` and `Bash(gh *)` for everyone who clones the repo. That covers `git push --force`, `gh pr merge` and `gh repo delete`. `.claude/ralph.iterations.json` is local driver state and should not be committed.\n3. **The info icons can't be reached by keyboard.** PRD: \"can open the info icon for an explanation\". DoD: tab controls and info work with assistive tech.\n\n**Worth addressing (or tracking for Phase 13)**\n4. Performance: `range=last` loads every sample row of the session and downsamples in JS.\n5. Architecture: `PatientService.getStats` adds about 110 lines to the patient service. A `PatientStatsService` (or a `patient-stats` module) would keep it focused.\n6. The seed data is inconsistent with itself: total snoring-event duration exceeds `snoringMinutes`. The sampling interval is 5 min, but the plan assumes 1/min.\n7. UX: bar charts are scaled from 0, so SpO2 bars (91–98 %) look identical. The clock ring uses the browser's timezone.\n\n**PRD alignment notes**\n- Thresholds (`KAM_THRESHOLDS`, `MIN_USAGE_HOURS = 4`), ring target (8 h in `UiHoursRing`, the plan says 7 h), \"last session\" by `startedAt` (the PRD's open question 4 mentions `endedAt`) and the info texts are all still placeholders. The DoD item \"thresholds … agreed with the product owner\" stays open. Please list these in the Phase 13 docs.\n- The plan says the ring is hours against **7 h**, but `UiHoursRing` defaults to `target = 8`. Pick one value and keep it in one config place, as the plan requires.\n- The root `CLAUDE.md` and READMEs are not updated yet (PRD DoD). Fine if that is deliberately left to Phase 13.\n- The PR body says it closes Phase 12, but the diff contains Phases 9–12 plus ralph tooling changes. Consider splitting the tooling into its own PR.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "comments": [
+    {
+      "path": "apps/api/test/patient-stats.e2e-spec.ts",
+      "line": 425,
+      "side": "RIGHT",
+      "body": "**Missing e2e for `range=compare`.** Plan Phase 4 (\"e2e for a patient with and one without sleep-study data\") and issue #56 both require it, but this spec only covers `last` / `7` / `30`. Please add cases for:\n- a patient with `clinicalInfo` sleep-study values: `comparison` is set, `session`/`summary` are `null`, and the snoring KAM side is in hours (minutes / 60, 1 decimal);\n- a patient without `clinicalInfo`: `hasSleepStudy: false` and `sleepStudy: null` on every pair, with the KAM side still filled;\n- a patient without sessions: every `kam` is `null`.\n\nThe unit tests cover `buildComparison`, but not the wiring in `getStats` (for example that `compare` really takes 7 sessions and reads `patient.clinicalInfo`)."
+    },
+    {
+      "path": ".claude/settings.json",
+      "line": 12,
+      "side": "RIGHT",
+      "body": "**Security:** this file is committed, so these allow rules apply to every contributor's Claude Code session in this repo, not only the headless ralph driver. `Bash(git *)` auto-approves `git push --force` / `git reset --hard`, and `Bash(gh *)` auto-approves `gh pr merge`, `gh repo delete` and `gh secret ...`. The driver promises it \"never merges a PR\", but nothing enforces that here. Suggestions:\n- move these to `.claude/settings.local.json` (already gitignored), or pass them to the driver via `--allowedTools`;\n- if they must stay shared, narrow them (`Bash(git add *)`, `Bash(git commit *)`, `Bash(git push origin feature/*)`, `Bash(gh issue *)`, `Bash(gh pr create *)`) and add `deny` rules for `gh pr merge*`, `gh repo delete*` and `git push --force*`."
+    },
+    {
+      "path": ".claude/ralph.iterations.json",
+      "line": 1,
+      "side": "RIGHT",
+      "body": "This is the driver's runtime state (`count` / `phaseIndex`). Committing it makes every PR carry state churn, and a fresh clone resumes at phase index 3. Consider gitignoring it."
+    },
+    {
+      "path": "apps/web/src/views/patient-details/ui/metric-card.tsx",
+      "line": 32,
+      "side": "RIGHT",
+      "body": "**A11y / PRD:** the info icon is a `<span role=\"img\" title=…>`. It can't receive focus, so keyboard and touch users can't open the explanation. The PRD says \"can open the info icon for an explanation\", and the DoD asks for keyboard support. Consider a `<button type=\"button\" aria-label=\"About Blood Oxygen\">` that toggles a tooltip/popover (`aria-describedby` / `aria-expanded`), or reuse an existing tooltip from `shared/ui` if there is one. The comparison tab's own info icon (PRD: \"Compare with sleep study (with its info icon)\") is also missing from the tab bar."
+    },
+    {
+      "path": "apps/api/src/patient/patient.service.ts",
+      "line": 183,
+      "side": "RIGHT",
+      "body": "**Performance:** this loads every `SessionSample` row of the session (both kinds, unbounded) and only then downsamples to 120 points in JS. At the plan's assumed 1 sample/min, an 8 h session is ~960 rows per kind. That is fine today, but it scales with the sampling rate, which is still open question 2, and with longer sessions. Options: downsample in SQL (for example `ntile`/bucketed `avg` per kind with `$queryRaw`), or at least query per kind with a `take` cap. Bucketed averages would also give smoother curves than picking every Nth point, which can drop short desaturation dips. That matters clinically for SpO2.\n\n`events` are unbounded too. A bad device stream with thousands of movement events would all be returned and rendered as SVG rects."
+    },
+    {
+      "path": "apps/api/src/patient/patient.service.ts",
+      "line": 117,
+      "side": "RIGHT",
+      "body": "**Architecture:** `getStats` adds about 110 lines of stats-specific querying and mapping to `PatientService`, which already covers CRUD, photos and access control. A `PatientStatsService` (it can reuse `findAccessible`, exported or moved to a small access helper) would keep each service focused and make the stats easier to test in isolation.\n\nAlso, the ternary that picks `requested` plus the early return makes the `last` path implicit (`range` undefined or `'last'`). A `switch (query.range ?? LAST)` with one branch per range would read more clearly. The single DTO with three mutually exclusive nullable fields (`session` / `summary` / `comparison`) is pragmatic for orval; just noting that a client can't tell from the type which field to expect."
+    },
+    {
+      "path": "apps/api/prisma/seed-kam-sessions.mjs",
+      "line": 75,
+      "side": "RIGHT",
+      "body": "**The seed data is inconsistent with itself.** It creates `min(snoringMinutes, 40)` snoring events of 10–610 s each (~5 min on average). A session with `snoringMinutes = 30` therefore gets ~30 events totalling ~150 min, so the timeline shows far more snoring than the headline total. Consider spreading `snoringMinutes * 60` seconds across the events. Also, samples are generated every 5 min (line 41), while the plan's placeholder is 1 sample/min. Using the planned rate would exercise downsampling (`MAX_SERIES_POINTS = 120`) on real seed data. Right now a ~8 h session has ~97 points, so the downsampling path is never hit in manual checks."
+    },
+    {
+      "path": "apps/web/src/shared/ui/ui-bar-chart.tsx",
+      "line": 33,
+      "side": "RIGHT",
+      "body": "**UX:** bars are scaled from 0 to the max. For SpO2 (91–98 %) and heart rate (52–72 bpm) all bars come out at about 93–100 % height, so the session-to-session variation the chart should show is invisible. Consider an optional `min`/domain prop (for example SpO2 80–100), or a baseline per metric, checked against Figma 3519-23173 / 23662. The horizontal variant also has no labels or axis, so a sighted user can't tell which bar is which session (only the `<title>` on hover)."
+    },
+    {
+      "path": "apps/web/src/shared/ui/ui-clock-ring.tsx",
+      "line": 25,
+      "side": "RIGHT",
+      "body": "Nit: `getHours()` and the `Intl.DateTimeFormat` start/end times in `kam-stats-card.tsx` use the **provider's browser timezone**, not the patient's. A provider in another timezone sees the patient's 22:30 bedtime as, say, 04:30. If the patient has (or will have) a timezone, consider formatting with it. Otherwise, mention this as a known limitation in the docs."
+    }
+  ]
+}
