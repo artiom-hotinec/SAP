@@ -1325,6 +1325,33 @@ components:
       type: string
       enum:
         - last
+    SeriesPointDto:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        value:
+          type: number
+      required:
+        - at
+        - value
+    SessionEventDto:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        durationSeconds:
+          type: number
+      required:
+        - at
+        - durationSeconds
+    MetricStatus:
+      type: string
+      enum:
+        - NORMAL
+        - CONCERNING
     LastSessionStatsDto:
       type: object
       properties:
@@ -1351,6 +1378,39 @@ components:
         movementCount:
           type: number
           nullable: true
+        bloodOxygenSeries:
+          description: Downsampled, time-ordered; empty without samples
+          type: array
+          items:
+            $ref: '#/components/schemas/SeriesPointDto'
+        heartRateSeries:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeriesPointDto'
+        snoringEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionEventDto'
+        movementEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionEventDto'
+        bloodOxygenStatus:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MetricStatus'
+        heartRateStatus:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MetricStatus'
+        snoringStatus:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MetricStatus'
+        movementStatus:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MetricStatus'
       required:
         - id
         - startedAt
@@ -1360,6 +1420,14 @@ components:
         - heartRateBpm
         - snoringMinutes
         - movementCount
+        - bloodOxygenSeries
+        - heartRateSeries
+        - snoringEvents
+        - movementEvents
+        - bloodOxygenStatus
+        - heartRateStatus
+        - snoringStatus
+        - movementStatus
     PatientStatsDto:
       type: object
       properties:

@@ -27,6 +27,56 @@ if (!patient || !device)
     'Seed patient with a device not found; run seed-test-provider.mjs first',
   );
 
+// Timestamped samples/events for one session, deterministic per session index.
+// Blood oxygen / heart rate: one sample every 5 minutes; snoring / movement: events.
+const rndAt = (i, salt) => {
+  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+function measurementsFor(session, i) {
+  const start = session.startedAt.getTime();
+  const end = session.endedAt.getTime();
+  const samples = [];
+  for (let t = start, n = 0; t <= end; t += 300_000, n++) {
+    samples.push({
+      sessionId: session.id,
+      kind: 'BLOOD_OXYGEN',
+      at: new Date(t),
+      value:
+        Math.round(
+          ((session.bloodOxygenPct ?? 95) +
+            (rndAt(i * 1000 + n, 11) - 0.5) * 4) *
+            10,
+        ) / 10,
+    });
+    samples.push({
+      sessionId: session.id,
+      kind: 'HEART_RATE',
+      at: new Date(t),
+      value: Math.round(
+        (session.heartRateBpm ?? 60) + (rndAt(i * 1000 + n, 12) - 0.5) * 12,
+      ),
+    });
+  }
+  const events = [];
+  const mark = (kind, count, maxSeconds, salt) => {
+    for (let n = 0; n < count; n++) {
+      events.push({
+        sessionId: session.id,
+        kind,
+        at: new Date(start + rndAt(i * 1000 + n, salt) * (end - start)),
+        durationSeconds: Math.round(
+          10 + rndAt(i * 1000 + n, salt + 1) * maxSeconds,
+        ),
+      });
+    }
+  };
+  mark('SNORING', Math.min(session.snoringMinutes ?? 0, 40), 600, 13);
+  mark('MOVEMENT', Math.min(session.movementCount ?? 0, 80), 30, 15);
+  return { samples, events };
+}
+
 const existing = await db.therapySession.count({
   where: { deviceId: device.id },
 });
@@ -73,6 +123,24 @@ if (existing >= MIN) {
     skipDuplicates: true,
   });
   console.log(`Seeded ${count} sessions for ${PATIENT_EMAIL}.`);
+}
+
+// Measurements for every session of the device that has none yet (idempotent).
+{
+  const sessions = await db.therapySession.findMany({
+    where: { deviceId: device.id, samples: { none: {} }, events: { none: {} } },
+    orderBy: { startedAt: 'desc' },
+  });
+  let samples = 0;
+  let events = 0;
+  for (const [i, session] of sessions.entries()) {
+    const m = measurementsFor(session, i);
+    samples += (await db.sessionSample.createMany({ data: m.samples })).count;
+    events += (await db.sessionEvent.createMany({ data: m.events })).count;
+  }
+  console.log(
+    `Seeded ${samples} samples and ${events} events for ${sessions.length} sessions.`,
+  );
 }
 
 await db.$disconnect();

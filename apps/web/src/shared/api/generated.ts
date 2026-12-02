@@ -302,6 +302,24 @@ export const PatientStatsRange = {
   last: 'last',
 } as const;
 
+export interface SeriesPointDto {
+  at: string;
+  value: number;
+}
+
+export interface SessionEventDto {
+  at: string;
+  durationSeconds: number;
+}
+
+export type MetricStatus = typeof MetricStatus[keyof typeof MetricStatus];
+
+
+export const MetricStatus = {
+  NORMAL: 'NORMAL',
+  CONCERNING: 'CONCERNING',
+} as const;
+
 export interface LastSessionStatsDto {
   id: string;
   startedAt: string;
@@ -316,6 +334,15 @@ export interface LastSessionStatsDto {
   snoringMinutes: number | null;
   /** @nullable */
   movementCount: number | null;
+  /** Downsampled, time-ordered; empty without samples */
+  bloodOxygenSeries: SeriesPointDto[];
+  heartRateSeries: SeriesPointDto[];
+  snoringEvents: SessionEventDto[];
+  movementEvents: SessionEventDto[];
+  bloodOxygenStatus: MetricStatus | null;
+  heartRateStatus: MetricStatus | null;
+  snoringStatus: MetricStatus | null;
+  movementStatus: MetricStatus | null;
 }
 
 export interface PatientStatsDto {

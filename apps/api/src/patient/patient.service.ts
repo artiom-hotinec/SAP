@@ -25,6 +25,8 @@ import {
   PatientStatsRange,
 } from './dto/PatientStatsQueryDto.js';
 import { PatientStatsDto } from './dto/PatientStatsDto.js';
+import { downsample, MAX_SERIES_POINTS } from './lib/downsample.js';
+import { metricStatus } from './lib/kam-status.js';
 import { randomUUID } from 'node:crypto';
 
 @Injectable()
@@ -130,9 +132,46 @@ export class PatientService {
         heartRateBpm: true,
         snoringMinutes: true,
         movementCount: true,
+        samples: {
+          orderBy: { at: 'asc' },
+          select: { kind: true, at: true, value: true },
+        },
+        events: {
+          orderBy: { at: 'asc' },
+          select: { kind: true, at: true, durationSeconds: true },
+        },
       },
     });
-    return { range: query.range ?? PatientStatsRange.LAST, session };
+    const range = query.range ?? PatientStatsRange.LAST;
+    if (!session) return { range, session: null };
+
+    const { samples, events, ...summary } = session;
+    const series = (kind: 'BLOOD_OXYGEN' | 'HEART_RATE') =>
+      downsample(
+        samples
+          .filter((s) => s.kind === kind)
+          .map(({ at, value }) => ({ at, value })),
+        MAX_SERIES_POINTS,
+      );
+    const timeline = (kind: 'SNORING' | 'MOVEMENT') =>
+      events
+        .filter((e) => e.kind === kind)
+        .map(({ at, durationSeconds }) => ({ at, durationSeconds }));
+
+    return {
+      range,
+      session: {
+        ...summary,
+        bloodOxygenSeries: series('BLOOD_OXYGEN'),
+        heartRateSeries: series('HEART_RATE'),
+        snoringEvents: timeline('SNORING'),
+        movementEvents: timeline('MOVEMENT'),
+        bloodOxygenStatus: metricStatus('bloodOxygen', summary.bloodOxygenPct),
+        heartRateStatus: metricStatus('heartRate', summary.heartRateBpm),
+        snoringStatus: metricStatus('snoring', summary.snoringMinutes),
+        movementStatus: metricStatus('movement', summary.movementCount),
+      },
+    };
   }
 
   async createPatient(userId: string, dto: CreatePatientDto) {
