@@ -37,7 +37,7 @@ export function PatientDetailsPage({ id }: PatientDetailsPageProps) {
   const { data, isPending, isError, error } = usePatientQuery(id);
 
   return (
-    <div className="-mt-5.5 w-full max-w-266.75">
+    <div className="-mt-5.5 w-full pb-15">
       <UiLink
         href={ROUTES.patients}
         className="mb-5.25 inline-flex items-center gap-2 text-blue-50!"
