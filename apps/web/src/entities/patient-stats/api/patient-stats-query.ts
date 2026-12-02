@@ -15,9 +15,13 @@ export const patientStatsQueryKey = (
 export function usePatientStatsQuery(
   patientId: string,
   range: PatientStatsRange = 'last',
+  enabled = true,
 ) {
   return useQuery<PatientStatsDto, ErrorType<unknown>>({
     queryKey: patientStatsQueryKey(patientId, range),
+    enabled,
+    // Each range has its own key; a minute of freshness keeps tab switches from refetching.
+    staleTime: 60_000,
     queryFn: ({ signal }) =>
       patientControllerGetStats(patientId, { range }, { signal }),
   });

@@ -233,7 +233,7 @@ describe('Patient stats (e2e)', () => {
   it('returns a null session for a patient without sessions', async () => {
     const p = await makePatient();
     const res = await get(url(p.id)).expect(200);
-    expect(res.body).toEqual({ range: 'last', session: null });
+    expect(res.body).toEqual({ range: 'last', session: null, summary: null });
   });
 
   it("returns the newest session's summary (range defaults to last)", async () => {
@@ -415,5 +415,80 @@ describe('Patient stats (e2e)', () => {
     expect(s.heartRateStatus).toBe('NORMAL');
     expect(s.snoringStatus).toBe('NORMAL');
     expect(s.movementStatus).toBe('CONCERNING');
+  });
+
+  describe('range=7 and range=30', () => {
+    const seed = async (patientId: string, count: number) => {
+      const device = await makeDevice(patientId);
+      const now = Date.now();
+      for (let i = 0; i < count; i++) {
+        await db.therapySession.create({
+          data: {
+            startedAt: new Date(now - (i + 1) * DAY),
+            endedAt: new Date(now - (i + 1) * DAY + 6 * 3600_000),
+            usageHours: i === 0 ? 3 : 7,
+            bloodOxygenPct: 95,
+            heartRateBpm: 60,
+            snoringMinutes: 10,
+            movementCount: 20,
+            patientId,
+            deviceId: device.id,
+          },
+        });
+      }
+    };
+
+    it('returns the newest 7 sessions oldest first with averages', async () => {
+      const p = await makePatient();
+      await seed(p.id, 10);
+      const body = (await get(url(p.id, '?range=7')).expect(200)).body as any;
+      expect(body.range).toBe('7');
+      expect(body.session).toBeNull();
+      expect(body.summary.requested).toBe(7);
+      expect(body.summary.sessions).toHaveLength(7);
+      const times = body.summary.sessions.map((s: any) =>
+        Date.parse(s.startedAt),
+      );
+      expect([...times].sort((a, b) => a - b)).toEqual(times);
+      expect(body.summary.sessions.at(-1).lowUsage).toBe(true);
+      expect(body.summary.sessions[0].lowUsage).toBe(false);
+      expect(body.summary.averages).toEqual({
+        usageHours: 6.4,
+        bloodOxygenPct: 95,
+        heartRateBpm: 60,
+        snoringMinutes: 10,
+        movementCount: 20,
+      });
+      expect(body.summary.statuses).toEqual({
+        bloodOxygen: 'NORMAL',
+        heartRate: 'NORMAL',
+        snoring: 'NORMAL',
+        movement: 'NORMAL',
+      });
+    });
+
+    it('returns up to 30 sessions for range=30', async () => {
+      const p = await makePatient();
+      await seed(p.id, 32);
+      const body = (await get(url(p.id, '?range=30')).expect(200)).body as any;
+      expect(body.summary.requested).toBe(30);
+      expect(body.summary.sessions).toHaveLength(30);
+    });
+
+    it('handles fewer sessions than asked', async () => {
+      const p = await makePatient();
+      await seed(p.id, 3);
+      const body = (await get(url(p.id, '?range=7')).expect(200)).body as any;
+      expect(body.summary.sessions).toHaveLength(3);
+      expect(body.summary.averages.usageHours).toBe(5.7);
+    });
+
+    it('returns empty sessions and null averages without sessions', async () => {
+      const p = await makePatient();
+      const body = (await get(url(p.id, '?range=30')).expect(200)).body as any;
+      expect(body.summary.sessions).toEqual([]);
+      expect(body.summary.averages.usageHours).toBeNull();
+      expect(body.summary.statuses.bloodOxygen).toBeNull();
+    });
   });
 });
