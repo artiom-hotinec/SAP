@@ -31,6 +31,8 @@ import { PatientService } from './patient.service.js';
 import { SessionInfo } from '../auth/session-info.decorator.js';
 import { GetSessionInfoDto } from '../auth/dto.js';
 import { CreatePatientDto } from './dto/CreatePatientDto.js';
+import { PatientStatsDto } from './dto/PatientStatsDto.js';
+import { PatientStatsQueryDto } from './dto/PatientStatsQueryDto.js';
 import { UpdatePatientDto } from './dto/UpdatePatientDto.js';
 
 @Controller('patients')
@@ -59,6 +61,17 @@ export class PatientController {
     @SessionInfo() session: GetSessionInfoDto,
   ): Promise<PatientDto> {
     return this.patientService.getPatient(session.id, patientId);
+  }
+
+  @Get(':id/stats')
+  @ApiOkResponse({ type: PatientStatsDto })
+  @ApiNotFoundResponse({ description: 'Unknown patient or other facility' })
+  getStats(
+    @Param('id', ParseUUIDPipe) patientId: string,
+    @Query() query: PatientStatsQueryDto,
+    @SessionInfo() session: GetSessionInfoDto,
+  ): Promise<PatientStatsDto> {
+    return this.patientService.getStats(session.id, patientId, query);
   }
 
   @Post()

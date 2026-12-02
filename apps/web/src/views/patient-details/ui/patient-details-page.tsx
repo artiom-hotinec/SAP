@@ -21,6 +21,7 @@ import { ROUTES } from '@/shared/config';
 import { UiLink } from '@/shared/ui/ui-link';
 import { UiPageTitle } from '@/shared/ui/ui-page-title';
 
+import { KamStatsCard } from './kam-stats-card';
 import { PatientDocumentsSection } from './patient-documents-section';
 import { PatientMessagesSection } from './patient-messages-section';
 import { PatientNotesSection } from './patient-notes-section';
@@ -171,7 +172,10 @@ function Layout({
 }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_364px] items-start gap-6">
-      <div className="flex flex-col gap-6">{left}</div>
+      <div className="flex flex-col gap-6">
+        {left}
+        <KamStatsCard patientId={patientId} />
+      </div>
       <div className="flex flex-col gap-6">
         <PatientMessagesSection patientId={patientId} />
         <PatientDocumentsSection patientId={patientId} />

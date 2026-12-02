@@ -13,11 +13,11 @@ Open questions in the PRD (thresholds, sampling interval, ingestion, "last sessi
 **Impacts:** Backend / Frontend / Database (seed only)
 **Tasks:**
 
-- [ ] Seed script (idempotent, `apps/api/prisma/` next to `seed-test-provider.mjs`): at least 30 sessions with realistic values for the test patient's device, plus a second patient with no sessions.
-- [ ] Tests first, then `GET /patients/:id/stats?range=last`: returns the newest session's summary, `null` session for a patient without sessions; scoped with `findAccessible` (404 for unknown or other-facility patient, 401 without cookie). Response DTOs with Swagger decorators.
-- [ ] Regenerate the web client (`api:download`, `api:generate`) and add the stats entity (`entities/patient-stats`: query hook, public `index.ts`).
-- [ ] `KamStatsCard` (view-level section on the patient page): tab control (keyboard accessible, selected tab exposed), Last session summary (hours, date, start/end, averages, totals), skeleton, error with Retry, empty state "Stats unavailable. Patient hasn't connected KAM device".
-- [ ] Update `apps/web/CLAUDE.md` and `apps/api/CLAUDE.md` for the endpoint and card.
+- [x] Seed script (idempotent, `apps/api/prisma/` next to `seed-test-provider.mjs`): at least 30 sessions with realistic values for the test patient's device, plus a second patient with no sessions.
+- [x] Tests first, then `GET /patients/:id/stats?range=last`: returns the newest session's summary, `null` session for a patient without sessions; scoped with `findAccessible` (404 for unknown or other-facility patient, 401 without cookie). Response DTOs with Swagger decorators.
+- [x] Regenerate the web client (`api:download`, `api:generate`) and add the stats entity (`entities/patient-stats`: query hook, public `index.ts`).
+- [x] `KamStatsCard` (view-level section on the patient page): tab control (keyboard accessible, selected tab exposed), Last session summary (hours, date, start/end, averages, totals), skeleton, error with Retry, empty state "Stats unavailable. Patient hasn't connected KAM device".
+- [x] Update `apps/web/CLAUDE.md` and `apps/api/CLAUDE.md` for the endpoint and card.
 
 **Tests:** API unit tests for the summary mapping (newest session, no sessions); e2e for 200 / 404 (unknown and other facility) / 401. Manual browser check as `test@gmail.com` with the patient that has sessions and the one without (Figma 3519-22574 for the empty state); `npm run lint`, `tsc` and `build` pass.
 

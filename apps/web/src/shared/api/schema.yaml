@@ -477,6 +477,33 @@ paths:
                 $ref: '#/components/schemas/PatientDto'
       tags:
         - Patient
+  /patients/{id}/stats:
+    get:
+      operationId: PatientController_getStats
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: range
+          required: false
+          in: query
+          schema:
+            default: last
+            allOf:
+              - $ref: '#/components/schemas/PatientStatsRange'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientStatsDto'
+        '404':
+          description: Unknown patient or other facility
+      tags:
+        - Patient
   /patients/{id}/photo:
     put:
       operationId: PatientController_addPhoto
@@ -1294,6 +1321,60 @@ components:
         - clinicalInfo
         - device
         - createdAt
+    PatientStatsRange:
+      type: string
+      enum:
+        - last
+    LastSessionStatsDto:
+      type: object
+      properties:
+        id:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        usageHours:
+          type: number
+          description: Hours of therapy use
+        bloodOxygenPct:
+          type: number
+          nullable: true
+        heartRateBpm:
+          type: number
+          nullable: true
+        snoringMinutes:
+          type: number
+          nullable: true
+        movementCount:
+          type: number
+          nullable: true
+      required:
+        - id
+        - startedAt
+        - endedAt
+        - usageHours
+        - bloodOxygenPct
+        - heartRateBpm
+        - snoringMinutes
+        - movementCount
+    PatientStatsDto:
+      type: object
+      properties:
+        range:
+          allOf:
+            - $ref: '#/components/schemas/PatientStatsRange'
+        session:
+          nullable: true
+          description: The newest session, or null if the patient has none
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/LastSessionStatsDto'
+      required:
+        - range
+        - session
     CreatePatientClinicalInfoDto:
       type: object
       properties:
