@@ -17,6 +17,7 @@
       "Bash(npx prettier *)",
       "Bash(node --check apps/api/prisma/*)",
       "Bash(node --env-file=apps/api/.env apps/api/prisma/*)",
+      "Bash(node --env-file=.env apps/api/prisma/*)",
       "Bash(curl -s http://localhost:*)",
       "Bash(curl -s -o /dev/null -w %{http_code} http://localhost:*)",
       "mcp__playwright",

@@ -18,6 +18,8 @@ const TABS: UiTabBarItem<KamTab>[] = [
   { value: 'compare', label: 'Compare with sleep study' },
 ];
 
+const PANEL_ID = 'kam-stats-panel';
+
 const EMPTY_TEXT = "Stats unavailable. Patient hasn't connected KAM device";
 
 const timeFormat = new Intl.DateTimeFormat('en-US', {
@@ -36,73 +38,86 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
   return (
     <section
       aria-label="KAM Stats"
-      className="flex flex-col gap-4 rounded-lg border border-grey-500 bg-white p-6"
+      className="flex flex-col gap-4 rounded-lg border border-white-high bg-[#faf8f8] p-6"
     >
-      <h2 className="text-body-md font-bold text-grey-800">KAM Stats</h2>
+      <h2 className="text-h4 text-grey-800">KAM Stats</h2>
       <UiTabBar
         aria-label="KAM Stats range"
         tabs={TABS}
         value={tab}
         onValueChange={setTab}
+        panelId={PANEL_ID}
       />
-      {isPending ? (
-        <KamStatsSkeleton />
-      ) : isError && !data ? (
-        <p role="alert" className="text-body-md text-grey-700">
-          Failed to load stats.
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="ml-2 text-blue-200 underline"
-          >
-            Retry
-          </button>
-        </p>
-      ) : tab === 'last' ? (
-        data.session ? (
-          <LastSessionSummary session={data.session} />
+      <div
+        id={PANEL_ID}
+        role="tabpanel"
+        aria-labelledby={`${PANEL_ID}-tab-${tab}`}
+      >
+        {isPending ? (
+          <KamStatsSkeleton />
+        ) : isError && !data ? (
+          <p role="alert" className="text-body-md text-grey-700">
+            Failed to load stats.
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="ml-2 text-blue-200 underline"
+            >
+              Retry
+            </button>
+          </p>
+        ) : tab === 'last' ? (
+          data.session ? (
+            <LastSessionSummary session={data.session} />
+          ) : (
+            <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
+          )
+        ) : tab === 'compare' ? (
+          data.comparison && hasKamAverages(data.comparison) ? (
+            <CompareStats comparison={data.comparison} />
+          ) : (
+            <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
+          )
+        ) : data.summary && data.summary.sessions.length > 0 ? (
+          <RangeStats summary={data.summary} />
         ) : (
           <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
-        )
-      ) : tab === 'compare' ? (
-        data.comparison && hasKamAverages(data.comparison) ? (
-          <CompareStats comparison={data.comparison} />
-        ) : (
-          <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
-        )
-      ) : data.summary && data.summary.sessions.length > 0 ? (
-        <RangeStats summary={data.summary} />
-      ) : (
-        <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
-      )}
+        )}
+      </div>
     </section>
   );
 }
 
 function LastSessionSummary({ session }: { session: LastSessionStatsDto }) {
-  const items: { label: string; value: string }[] = [
-    { label: 'Hours', value: `${session.usageHours.toFixed(1)} h` },
-    { label: 'Date', value: formatDate(session.startedAt) },
+  const hours = Math.floor(session.usageHours);
+  const minutes = Math.round((session.usageHours - hours) * 60);
+  const details = [
     { label: 'Start', value: timeFormat.format(new Date(session.startedAt)) },
     { label: 'End', value: timeFormat.format(new Date(session.endedAt)) },
-    { label: 'Blood Oxygen (avg)', value: fmt(session.bloodOxygenPct, '%') },
-    { label: 'Heart Rate (avg)', value: fmt(session.heartRateBpm, ' bpm') },
-    { label: 'Snoring (total)', value: fmt(session.snoringMinutes, ' min') },
-    { label: 'Movement (total)', value: fmt(session.movementCount, '') },
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <dl className="grid grid-cols-4 gap-x-6 gap-y-4">
-        {items.map((i) => (
-          <div key={i.label}>
-            <dt className="text-body-sm text-grey-600">{i.label}</dt>
-            <dd className="text-body-lg font-bold text-grey-800">{i.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <LastSessionCharts session={session} />
-    </div>
+    <LastSessionCharts
+      session={session}
+      hoursHeader={
+        <>
+          <p className="pl-1 text-h2 text-grey-700">
+            {hours}:{String(minutes).padStart(2, '0')}
+          </p>
+          <p className="text-center text-h4 text-grey-700">
+            {formatDate(session.startedAt)}
+          </p>
+          <dl className="flex flex-col gap-10 pl-12">
+            {details.map((d) => (
+              <div key={d.label}>
+                <dt className="text-body-lg text-grey-700">{d.label}</dt>
+                <dd className="text-h1 text-grey-700">{d.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      }
+    />
   );
 }
 
@@ -111,10 +126,6 @@ function hasKamAverages(c: ComparisonDto) {
   return [c.bloodOxygen, c.heartRate, c.snoringHours].some(
     (m) => m.kam !== null,
   );
-}
-
-function fmt(value: number | null, unit: string) {
-  return value === null ? '--' : `${Math.round(value)}${unit}`;
 }
 
 function KamStatsSkeleton() {

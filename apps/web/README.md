@@ -49,7 +49,7 @@ src/
   views/      FSD pages layer: dashboard, patients, facilities, patient-details, providers, provider-details, devices, settings, sign-in, ui-kit
   widgets/    sidebar
   features/   auth/sign-in, auth/sign-out, device/delete, device/upsert, device-model/create, facility/delete, facility/upsert, patient/add-note, patient/delete, patient/delete-document, patient/photo, patient/send-message, patient/upload-document, patient/upsert, user/change-password
-  entities/   session, statistics, user, facility, provider, device, device-model, patient, patient-message, patient-document, patient-note
+  entities/   session, statistics, user, facility, provider, device, device-model, patient, patient-stats, patient-message, patient-document, patient-note
   shared/     api, config (ROUTES, cookie name, US_STATES), lib (formatDate, formatDateUtc, formatDateTime, isValidGtin14, useDebouncedValue), ui (UI kit)
   proxy.ts    auth redirects
 ```
