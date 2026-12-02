@@ -84,7 +84,7 @@ Overlap with Part 1 ("OTP, email, SMS"): a BullMQ queue for mail is optional; se
 
 ## Suggested order (all parts)
 
-1. Env validation, then a global exception filter with Prisma error mapping.
+1. Env validation, then a global exception filter with Prisma error mapping. **Done**; see `docs/plan-env-and-exception-filter.md`.
 2. Logger, request-logging interceptor and request-ID middleware.
 3. Mail infrastructure (Mailpit in compose, mailer module), then email confirmation.
 4. Password recovery.

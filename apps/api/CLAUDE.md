@@ -15,14 +15,16 @@ See `AGENTS.md` for NestJS Observe (production telemetry) setup and usage.
 
 ## Structure
 
-- `src/main.ts` — bootstrap: cookie parser, global `ValidationPipe({ whitelist: true })`, Swagger UI at `/api/docs` and the OpenAPI YAML at `/api/docs-yaml`; `src/app.module.ts` — root module (`ConfigModule` global, `DbModule`, `AuthModule`, `UserModule`, `StatisticsModule`, `FacilitiesModule`, `ProvidersModule`, `PasswordModule`, `DeviceModule`, `PatientModule`, `StorageModule`, `PatientMessageModule`, `PatientDocumentModule`, `PatientNoteModule`)
+- `src/main.ts` — bootstrap: cookie parser, global `ValidationPipe({ whitelist: true })`, Swagger UI at `/api/docs` and the OpenAPI YAML at `/api/docs-yaml`; `src/app.module.ts` — root module (`ConfigModule` global and validated by `validateEnv`, the global `PrismaExceptionFilter` via `APP_FILTER`, `DbModule`, `AuthModule`, `UserModule`, `StatisticsModule`, `FacilitiesModule`, `ProvidersModule`, `PasswordModule`, `DeviceModule`, `PatientModule`, `StorageModule`, `PatientMessageModule`, `PatientDocumentModule`, `PatientNoteModule`)
 - One folder per feature in `src/` (`auth`, `user`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`), each with `*.module.ts`, `*.controller.ts`, `*.service.ts` and `dto.ts`. `src/app.controller.ts` is the starter `GET /` hello route
 - `src/db/` — `DbModule` / `DbService`: a `PrismaClient` (pg adapter) built from `DATABASE_URL`; inject `DbService` to query
 - `src/generated/prisma/` — generated Prisma client (don't edit); `prisma/schema.prisma` is the source of truth for the DB, `prisma/migrations/` holds the migrations
 - `src/patient/` — the patient routes; unlike the other features its DTOs are one class per file in `dto/` and the pure helpers live in `lib/` (`to-patient-dto.ts`: `patientInclude` + `toPatientDto`, `activity-filter.ts`, `clinical-info.ts`, `avatar.ts`). `patient-document/`, `patient-note/` and `patient-message/` are the `/patients/:patientId/...` sub-resources
-- `src/storage/` — `StorageModule` / `StorageService`: files on local disk under `UPLOADS_DIR` (`put` / `get` / `delete` by key); `src/common/` — shared helpers (`filename.helper.ts`, `date.helper.ts`)
+- `src/config/` — `env.validation.ts`: the `Env` class (`class-validator` + `class-transformer`) and `validateEnv`, passed to `ConfigModule.forRoot({ validate })`. See "Environment"
+- `src/common/filters/` — `PrismaExceptionFilter`, the global filter for Prisma errors. See "Error handling"
+- `src/storage/` — `StorageModule` / `StorageService`: files on local disk under `UPLOADS_DIR` (`put` / `get` / `delete` by key); `src/common/` — shared helpers and filters (`filename.helper.ts`, `date.helper.ts`)
 - `src/types/express.d.ts` — typing for `req.session`
-- specs live beside sources as `*.spec.ts`; `test/` — e2e tests (`auth`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`, `app`). They hit the real dev database and run sequentially (`fileParallelism: false`); each spec removes the rows it creates
+- specs live beside sources as `*.spec.ts`; `test/` — e2e tests (`auth`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`, `prisma-exception`, `app`). They hit the real dev database and run sequentially (`fileParallelism: false`); each spec removes the rows it creates
 - `docs/` — design notes; `docs/db-entities.md` holds the DB entities derived from the Figma file (planning notes, `prisma/schema.prisma` is what actually exists)
 
 ## Endpoints
@@ -99,11 +101,38 @@ Known gaps:
 
 `AuthService` issues a JWT (`@nestjs/jwt`, expires in 1 day); `CookieService` stores it in the httpOnly `access-token` cookie (24 h). `AuthGuard` verifies the cookie and puts the payload on `req.session`; read it in controllers with the `@SessionInfo()` decorator. Passwords are salted and hashed with PBKDF2 (`PasswordService`).
 
-Known issue: the signing secret is set in `AuthModule` (`JwtModule.register`). The `process.env.JWT_SECRET` line there is commented out and the secret is currently a path derived from `__dirname` (`…/.env`), not a real secret. `AuthGuard` passes `process.env.JWT_SECRET` to `verifyAsync`; when that variable isn't loaded, the module's secret is used. Before deploying, switch both places to one real `JWT_SECRET` (e.g. via `ConfigService`).
+The signing secret is `JWT_SECRET`, read through `ConfigService` in both places: `JwtModule.registerAsync` in `AuthModule` signs with it and `AuthGuard` verifies with it. It is required (see "Environment"), so the API does not start without it. Tokens signed with an older secret are rejected, so users have to sign in again after the secret changes.
 
 ## Environment
 
-`.env` files are not committed. `ConfigModule` loads the `.env` of the directory the API starts from (`apps/api/.env`, which holds `DATABASE_URL`); `prisma.config.ts` loads the repo-root `.env`, which also has the Postgres vars and `JWT_SECRET`. Variables: `DATABASE_URL` (PostgreSQL; local DB via `docker compose up -d db` from the repo root), optional `PORT` (default `3003`), `JWT_SECRET` (see the auth note above), optional `UPLOADS_DIR` (where `StorageService` keeps uploaded files, default `uploads` relative to the working directory; it is read when the service is created). `DbService` throws on startup without `DATABASE_URL`. The root `.env.example` currently lists only the Postgres vars and `FIGMA_FILE_KEY`, not `DATABASE_URL` or `JWT_SECRET`.
+`.env` files are not committed. `ConfigModule` loads `apps/api/.env` first and then the repo-root `.env` (`envFilePath: ['.env', '../../.env']`, relative to the directory the API starts from); the first file that sets a variable wins, and real environment variables beat both files. `prisma.config.ts` loads the repo-root `.env`, which also has the Postgres vars. The root `.env.example` lists every API variable; copy it to `.env` and fill in `JWT_SECRET`.
+
+The environment is validated once at startup by `validateEnv` (`src/config/env.validation.ts`). If something is wrong, the API does not start and one error lists every bad variable, for example `Invalid environment configuration: - JWT_SECRET: JWT_SECRET should not be empty, JWT_SECRET must be a string`.
+
+| Variable       | Required | Default   | Used by                                                               |
+| -------------- | -------- | --------- | --------------------------------------------------------------------- |
+| `DATABASE_URL` | yes      |           | `DbService` (PostgreSQL; local DB via `docker compose up -d db`)      |
+| `JWT_SECRET`   | yes      |           | `AuthModule` (signing) and `AuthGuard` (verifying)                    |
+| `PORT`         | no       | `3003`    | `main.ts`; must be an integer from 1 to 65535, a string is converted  |
+| `UPLOADS_DIR`  | no       | `uploads` | `StorageService` (relative to the working directory; read at startup) |
+
+Read variables through `ConfigService<Env, true>` and pass `{ infer: true }`, for example `config.get('PORT', { infer: true })`; that gives a typed value without `undefined`. Don't read `process.env` in app code. To add a variable, add it to the `Env` class with its validators and a default if it is optional.
+
+`ConfigModule` validates when `app.module.js` is imported, not when the app is created. A spec that needs its own value (for example `UPLOADS_DIR` in `test/patient.e2e-spec.ts`) must set `process.env` first and then load `AppModule` with `await import(...)`.
+
+## Error handling
+
+`PrismaExceptionFilter` (`src/common/filters/prisma-exception.filter.ts`) is registered with `APP_FILTER` in `AppModule`, so it also applies in e2e specs. It catches only `Prisma.PrismaClientKnownRequestError` that a service did not handle itself; `HttpException` and other errors keep Nest's default handling. Existing bodies such as `{ type: 'email-exists' }` are unchanged, because their services catch the Prisma error first (the local P2002 / P2025 mappings in `patient.service.ts`, `device.service.ts` and `patient-document.service.ts` stay; the filter is a safety net).
+
+| Prisma code            | Status | Body                                                    |
+| ---------------------- | ------ | ------------------------------------------------------- |
+| P2002 (unique)         | 409    | `{ statusCode, type: 'unique-violation', fields }`      |
+| P2025 (not found)      | 404    | `{ statusCode, type: 'not-found' }`                     |
+| P2003 (foreign key)    | 409    | `{ statusCode, type: 'foreign-key-violation' }`         |
+| P2000 (value too long) | 400    | `{ statusCode, type: 'value-too-long' }`                |
+| anything else          | 500    | `{ statusCode: 500, message: 'Internal server error' }` |
+
+`fields` comes from `meta.target`; with the pg driver adapter P2002 has no target, so it is `[]`. The 500 body never contains database details. Only 5xx is logged (with the stack, through `Logger`); the 4xx cases are not.
 
 ## OpenAPI and the web client
 

@@ -1,12 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { createReadStream } from 'node:fs';
 import { mkdir, stat, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { resolve, sep } from 'path';
+import { Env } from '../config/env.validation.js';
 
 @Injectable()
 export class StorageService {
-  private readonly root = resolve(process.env.UPLOADS_DIR ?? 'uploads');
+  private readonly root: string;
+
+  constructor(private config: ConfigService<Env, true>) {
+    this.root = resolve(this.config.get('UPLOADS_DIR', { infer: true }));
+  }
 
   private path(key: string): string {
     const path = resolve(this.root, key);

@@ -8,7 +8,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
 import { PatientDocumentDto } from './../src/patient-document/dto.js';
 
@@ -130,6 +129,10 @@ describe('Patient documents (e2e)', () => {
     previousUploadsDir = process.env.UPLOADS_DIR;
     uploadsDir = await mkdtemp(join(tmpdir(), 'sap-uploads-'));
     process.env.UPLOADS_DIR = uploadsDir;
+
+    // Imported here, not at the top: ConfigModule validates the environment
+    // when AppModule is loaded, so UPLOADS_DIR must be set by then.
+    const { AppModule } = await import('./../src/app.module.js');
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],

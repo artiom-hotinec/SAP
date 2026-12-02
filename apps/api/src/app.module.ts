@@ -15,10 +15,18 @@ import { StorageModule } from './storage/storage.module.js';
 import { PatientMessageModule } from './patient-message/patient-message.module.js';
 import { PatientDocumentModule } from './patient-document/patient-document.module.js';
 import { PatientNoteModule } from './patient-note/patient-note.module.js';
+import { validateEnv } from './config/env.validation.js';
+import { APP_FILTER } from '@nestjs/core';
+import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      // The first file wins: apps/api/.env overrides the repo-root .env.
+      envFilePath: ['.env', '../../.env'],
+      validate: validateEnv,
+    }),
     DbModule,
     AuthModule,
     UserModule,
@@ -34,6 +42,9 @@ import { PatientNoteModule } from './patient-note/patient-note.module.js';
     PatientNoteModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+    AppService,
+  ],
 })
 export class AppModule {}
