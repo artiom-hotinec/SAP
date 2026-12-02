@@ -1,0 +1,67 @@
+{
+  "event": "COMMENT",
+  "commit_id": "e5c8d0fb9ea735724cb587f86947e82efb25a37b",
+  "body": "## Review: KAM Stats, phases 9–11\n\nI reviewed this against `docs/prd-kam-stats.md` and `docs/plan-kam-stats.md`. I did not change any code.\n\n**Checked locally:** `npm run test:api` passes (5 files, 19 tests) and `npx tsc --noEmit` in `apps/web` is clean. I did not run the e2e suite (it uses the dev DB) and did not do a browser or Figma check.\n\n### Scope\n- The description says this PR closes Phase 11, but it contains all 23 commits of phases 9, 10 and 11 (Last session, measurements and 7/30 tabs). Please update the description so reviewers know what they're signing off on. Compare with sleep study is correctly left as \"Coming soon\" (phase 12).\n\n### Security: no blockers\n- `getStats` goes through `getCaller` and `findAccessible`, so another facility's patient gets a 404 and never a 403, as the PRD requires.\n- `ParseUUIDPipe` checks the id, `@IsEnum` checks `range`, and the global `ValidationPipe({ whitelist: true })` drops unknown query params.\n- The response returns no internal keys and no other patients' data. The e2e tests cover 401, 404 (unknown patient and other facility) and 400.\n\n### Architecture\n- The FSD layering is good. `entities/patient-stats` holds the query hook and public `index.ts`, the chart primitives are in `shared/ui`, and the composition is in `views/patient-details`. Using inline SVG with no chart library is a reasonable choice for bundle size.\n- The pure helpers (`downsample`, `kam-status`, `range-stats`) are separate from the service and have unit tests.\n- One concern: the `PatientStatsDto` union (`session` vs `summary`, depending on `range`) puts two response shapes in one type. It works, but the web code has to null-check by convention. Separate DTOs per range, or a discriminated union in the schema, would be clearer once the compare range is added.\n\n### PRD / Definition of Done gaps\n- **Thresholds:** `KAM_THRESHOLDS` and `MIN_USAGE_HOURS` are placeholders. The DoD says they must be \"agreed with the product owner\", so open questions 1 and 5 are still blockers for calling the feature done.\n- **Open question 4** (last session by `endedAt` vs `startedAt`, and all devices vs the assigned device) is decided silently in the code. See the inline comment.\n- **Docs:** the DoD asks for the root `CLAUDE.md` and the READMEs to be updated. `apps/web/README.md` still lists the entities without `patient-stats`, and the root `CLAUDE.md` doesn't mention the new tables or the seed script.\n- **Skeleton:** it isn't shaped like the card (inline comment).\n- **Generated client:** `apps/web/src/shared/api/generated.ts` fails `prettier --check`. That's why the diff shows about 1000 lines of formatting churn (`(typeof X)[keyof typeof X]` becomes `typeof X[keyof typeof X]`, plus extra blank lines). Please run `npm run format` (or prettier on the generated file) after `api:generate` so the real API changes are easy to see.\n\nDetails are in the inline comments.",
+  "comments": [
+    {
+      "path": "apps/api/src/patient/patient.service.ts",
+      "line": 165,
+      "side": "RIGHT",
+      "body": "**Performance:** this loads *every* `SessionSample` and `SessionEvent` of the session (both kinds), then filters by kind and downsamples in JS. With the seed's 5-minute interval that's about 200 rows, but at 1 Hz (open question 2 is still open) an 8-hour night is about 57k samples, and all of them are fetched and serialized on every page view.\n\nSuggestions:\n- Cap the query with `take`, or downsample in SQL (for example bucket by `date_bin`/`width_bucket` and `avg(value)` per bucket). That also uses the `(sessionId, kind, at)` index.\n- At minimum, run one query per kind so the index ordering is used, and record the expected sampling rate and retention in the API docs."
+    },
+    {
+      "path": "apps/api/src/patient/patient.service.ts",
+      "line": 155,
+      "side": "RIGHT",
+      "body": "**PRD open question 4:** \"last session\" here is the newest session by `startedAt` across *all* of the patient's devices. Meanwhile `lastAppointment` in `PatientDto` is the newest `endedAt`. With overlapping sessions, or sessions from a previously assigned device, the card and the clinical info can point to different sessions.\n\nPlease either align this with `endedAt`, or record the decision in `apps/api/CLAUDE.md` and resolve the open question in the PRD. The same ordering is used for `range=7|30` (line 133)."
+    },
+    {
+      "path": "apps/api/prisma/seed-kam-sessions.mjs",
+      "line": 75,
+      "side": "RIGHT",
+      "body": "**Seed data contradicts the totals.** You get up to 40 snoring events of 10–610 s each, which can add up to several hours of snoring timeline. The headline `snoringMinutes` is 5–90 min. Movement is capped at 80 events while `movementCount` goes up to 140.\n\nIn the manual check against Figma, the timeline will visibly disagree with the total next to it. Consider generating events so their summed duration equals `snoringMinutes` and their count equals `movementCount` (or update the totals from the events)."
+    },
+    {
+      "path": "apps/api/prisma/seed-kam-sessions.mjs",
+      "line": 83,
+      "side": "RIGHT",
+      "body": "Nit (idempotency): session times are relative to `today`. If the device has fewer than 30 sessions, for example after the e2e tests or a manual delete, re-running the script on another day inserts a second shifted set instead of filling the gap.\n\nAlso, the measurements loop below isn't transactional. If `sessionEvent.createMany` fails after `sessionSample.createMany` succeeded, that session has samples, so the `samples: { none: {} }` filter skips it on every later run and its events are never seeded. Wrapping each session's two inserts in `db.$transaction` would fix that."
+    },
+    {
+      "path": "apps/web/src/shared/ui/ui-clock-ring.tsx",
+      "line": 25,
+      "side": "RIGHT",
+      "body": "**Time zone:** the arc position, and also the Date / Start / End in `kam-stats-card.tsx` (`Intl.DateTimeFormat` with no `timeZone`), use the *provider's browser* time zone. The patient's local time isn't used.\n\nIf a provider in New York views a patient in California who slept 22:00–06:00 local time, they see 1:00 AM–9:00 AM, and the session date can move by a day. This is worth a product decision (patient TZ vs viewer TZ). If it's patient TZ, the API needs to supply it."
+    },
+    {
+      "path": "apps/web/src/views/patient-details/ui/kam-stats-card.tsx",
+      "line": 106,
+      "side": "RIGHT",
+      "body": "**Rounding contradicts the status.** The API rounds averages to 1 decimal and computes the status from the unrounded value, but the UI rounds to an integer. A blood-oxygen average of `89.6` shows as **\"90%\"** with a **Concerning** smiley, even though the documented threshold is \"< 90 is concerning\". Heart rate has the same problem at 49.6 and 100.4.\n\nPlease show one decimal for SpO2 (and the averages in `range-stats.tsx:50`), or round in the API and compute the status from the value that is displayed."
+    },
+    {
+      "path": "apps/web/src/views/patient-details/ui/kam-stats-card.tsx",
+      "line": 112,
+      "side": "RIGHT",
+      "body": "DoD: \"Loading shows a skeleton shaped like the card.\" This is a single `h-28` block, so the layout jumps a lot when the Last session or 30-session content arrives. Consider a skeleton with the summary row plus a 2×2 grid of metric-card placeholders."
+    },
+    {
+      "path": "apps/web/src/views/patient-details/ui/metric-card.tsx",
+      "line": 29,
+      "side": "RIGHT",
+      "body": "**Accessibility / PRD:** the PRD says the provider \"can open the info icon for an explanation\". This is a non-focusable `span` that only has a native `title` tooltip. Keyboard and touch users can't open it, and `title` on a `role=\"img\"` isn't reliably announced. Please use a `button` with a popover or tooltip (and `aria-describedby`), so it's reachable with Tab and opens on Enter/Space."
+    },
+    {
+      "path": "apps/web/src/shared/ui/ui-bar-chart.tsx",
+      "line": 67,
+      "side": "RIGHT",
+      "body": "1. **No visible axis or labels:** each bar's date and value exist only in an SVG `<title>`. Sighted users can only see them by hovering, and screen readers ignore the children of a `role=\"img\"`, so they only get the min/max summary. Please add visible date labels (at least for the 7-session view) and/or a visually hidden table of values, matching Figma 3519-23173 / 3519-23662.\n2. **Height (line 48):** the horizontal mode is `bars.length * 0.75rem`, so 30 sessions make each of the four metric cards about 22.5rem tall. Please compare with the 30-session frame at 1440 px."
+    },
+    {
+      "path": "apps/web/src/shared/ui/ui-hours-ring.tsx",
+      "line": 20,
+      "side": "RIGHT",
+      "body": "The ring's full target (8 h) is hard-coded in the web app, while the red threshold (`MIN_USAGE_HOURS` = 4) lives in the API. These are two halves of the same open question (PRD question 5), defined in two places. Consider returning the target from the API next to `lowUsage`, or at least documenting both values together."
+    }
+  ]
+}
