@@ -7,8 +7,24 @@
   "prompt": "Read .claude/ralph.md and follow the rules provided therein. Take the next open issue from the milestone '{milestone}' and implement it in the branch '{branch}'.",
   "phases": [
     {
-      "milestone": "Phase 8: Notes and final verification",
-      "branch": "feature/phase-8"
+      "milestone": "Phase 9: KAM Stats - Tracer bullet — Last session summary from existing data",
+      "branch": "feature/phase-9"
+    },
+    {
+      "milestone": "Phase 10: KAM Stats - Per-session measurements and Last session charts",
+      "branch": "feature/phase-10"
+    },
+    {
+      "milestone": "Phase 11: KAM Stats - 7 sessions and 30 sessions tabs",
+      "branch": "feature/phase-11"
+    },
+    {
+      "milestone": "Phase 12: KAM Stats - Compare with sleep study",
+      "branch": "feature/phase-12"
+    },
+    {
+      "milestone": "Phase 13: KAM Stats - Verification and documentation",
+      "branch": "feature/phase-13"
     }
   ]
 }

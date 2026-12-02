@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { usePatientStatsQuery } from '@/entities/patient-stats';
-import type { LastSessionStatsDto } from '@/shared/api';
+import type { ComparisonDto, LastSessionStatsDto } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
+import { CompareStats } from './compare-stats';
 import { LastSessionCharts } from './last-session-charts';
 import { RangeStats } from './range-stats';
 import { UiTabBar, type UiTabBarItem } from '@/shared/ui/ui-tab-bar';
@@ -24,13 +25,12 @@ const timeFormat = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 });
 
-/** "KAM Stats" card on the patient page. Last session, 7 and 30 sessions have data; Compare is not built yet. */
+/** "KAM Stats" card on the patient page. Last session, 7 / 30 sessions and Compare with sleep study. */
 export function KamStatsCard({ patientId }: { patientId: string }) {
   const [tab, setTab] = useState<KamTab>('last');
   const { data, isPending, isError, refetch } = usePatientStatsQuery(
     patientId,
-    tab === 'compare' ? 'last' : tab,
-    tab !== 'compare',
+    tab,
   );
 
   return (
@@ -45,9 +45,7 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
         value={tab}
         onValueChange={setTab}
       />
-      {tab === 'compare' ? (
-        <p className="text-body-md text-grey-700">Coming soon.</p>
-      ) : isPending ? (
+      {isPending ? (
         <KamStatsSkeleton />
       ) : isError && !data ? (
         <p role="alert" className="text-body-md text-grey-700">
@@ -63,6 +61,12 @@ export function KamStatsCard({ patientId }: { patientId: string }) {
       ) : tab === 'last' ? (
         data.session ? (
           <LastSessionSummary session={data.session} />
+        ) : (
+          <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
+        )
+      ) : tab === 'compare' ? (
+        data.comparison && hasKamAverages(data.comparison) ? (
+          <CompareStats comparison={data.comparison} />
         ) : (
           <p className="text-body-md text-grey-700">{EMPTY_TEXT}</p>
         )
@@ -99,6 +103,13 @@ function LastSessionSummary({ session }: { session: LastSessionStatsDto }) {
       </dl>
       <LastSessionCharts session={session} />
     </div>
+  );
+}
+
+/** A patient with no sessions has no KAM averages: show the same empty state as the other tabs. */
+function hasKamAverages(c: ComparisonDto) {
+  return [c.bloodOxygen, c.heartRate, c.snoringHours].some(
+    (m) => m.kam !== null,
   );
 }
 

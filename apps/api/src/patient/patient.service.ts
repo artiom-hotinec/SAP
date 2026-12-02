@@ -25,6 +25,7 @@ import {
   PatientStatsRange,
 } from './dto/PatientStatsQueryDto.js';
 import { buildRangeStats } from './lib/range-stats.js';
+import { buildComparison } from './lib/compare-stats.js';
 import { PatientStatsDto } from './dto/PatientStatsDto.js';
 import { downsample, MAX_SERIES_POINTS } from './lib/downsample.js';
 import { metricStatus } from './lib/kam-status.js';
@@ -119,10 +120,22 @@ export class PatientService {
     query: PatientStatsQueryDto,
   ): Promise<PatientStatsDto> {
     const me = await this.getCaller(userId);
-    await this.findAccessible(me, patientId, { select: { id: true } });
+    const patient = await this.findAccessible(me, patientId, {
+      select: {
+        id: true,
+        clinicalInfo: {
+          select: {
+            sleepStudyBloodOxygenPct: true,
+            sleepStudyHeartRateBpm: true,
+            sleepStudySnoringHours: true,
+          },
+        },
+      },
+    });
 
     const requested =
-      query.range === PatientStatsRange.SEVEN
+      query.range === PatientStatsRange.SEVEN ||
+      query.range === PatientStatsRange.COMPARE
         ? 7
         : query.range === PatientStatsRange.THIRTY
           ? 30
@@ -143,11 +156,16 @@ export class PatientService {
           movementCount: true,
         },
       });
-      return {
-        range: query.range!,
-        session: null,
-        summary: buildRangeStats(sessions, requested),
-      };
+      const summary = buildRangeStats(sessions, requested);
+      if (query.range === PatientStatsRange.COMPARE) {
+        return {
+          range: query.range,
+          session: null,
+          summary: null,
+          comparison: buildComparison(summary.averages, patient.clinicalInfo),
+        };
+      }
+      return { range: query.range!, session: null, summary, comparison: null };
     }
 
     const session = await this.db.therapySession.findFirst({
@@ -173,7 +191,9 @@ export class PatientService {
       },
     });
     const range = query.range ?? PatientStatsRange.LAST;
-    if (!session) return { range, session: null, summary: null };
+    if (!session) {
+      return { range, session: null, summary: null, comparison: null };
+    }
 
     const { samples, events, ...summary } = session;
     const series = (kind: 'BLOOD_OXYGEN' | 'HEART_RATE') =>
@@ -191,6 +211,7 @@ export class PatientService {
     return {
       range,
       summary: null,
+      comparison: null,
       session: {
         ...summary,
         bloodOxygenSeries: series('BLOOD_OXYGEN'),

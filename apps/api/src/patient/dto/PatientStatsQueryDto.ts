@@ -5,6 +5,7 @@ export enum PatientStatsRange {
   LAST = 'last',
   SEVEN = '7',
   THIRTY = '30',
+  COMPARE = 'compare',
 }
 
 export class PatientStatsQueryDto {

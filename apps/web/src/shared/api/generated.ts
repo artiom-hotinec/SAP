@@ -302,6 +302,7 @@ export const PatientStatsRange = {
   last: 'last',
   NUMBER_7: '7',
   NUMBER_30: '30',
+  compare: 'compare',
 } as const;
 
 export interface SeriesPointDto {
@@ -394,6 +395,30 @@ export interface RangeSummaryDto {
   statuses: RangeStatusesDto;
 }
 
+export interface MetricPairDto {
+  /**
+     * KAM average
+     * @nullable
+     */
+  kam: number | null;
+  /**
+     * Sleep-study value; null without a sleep study
+     * @nullable
+     */
+  sleepStudy: number | null;
+}
+
+export interface ComparisonDto {
+  /** The patient has any sleep-study value */
+  hasSleepStudy: boolean;
+  /** Percent */
+  bloodOxygen: MetricPairDto;
+  /** BPM */
+  heartRate: MetricPairDto;
+  /** Hours on both sides (KAM minutes are converted) */
+  snoringHours: MetricPairDto;
+}
+
 export interface PatientStatsDto {
   range: PatientStatsRange;
   /**
@@ -406,6 +431,11 @@ export interface PatientStatsDto {
      * @nullable
      */
   summary: RangeSummaryDto | null;
+  /**
+     * range=compare: 7-session KAM averages next to the sleep-study values, otherwise null
+     * @nullable
+     */
+  comparison: ComparisonDto | null;
 }
 
 export interface CreatePatientClinicalInfoDto {
@@ -538,8 +568,16 @@ export interface CreatePatientNoteDto {
 
 export type FacilitiesControllerGetFacilitiesParams = {
   q?: string;
-  sortBy?: string;
+  sortBy?: FacilitiesControllerGetFacilitiesSortBy;
 };
+
+export type FacilitiesControllerGetFacilitiesSortBy = typeof FacilitiesControllerGetFacilitiesSortBy[keyof typeof FacilitiesControllerGetFacilitiesSortBy];
+
+
+export const FacilitiesControllerGetFacilitiesSortBy = {
+  name: 'name',
+  dateAdded: 'dateAdded',
+} as const;
 
 export type ProvidersControllerGetProvidersParams = {
   q?: string;

@@ -61,10 +61,10 @@ Open questions in the PRD (thresholds, sampling interval, ingestion, "last sessi
 **Impacts:** Backend / Frontend
 **Tasks:**
 
-- [ ] Tests first, then `range=compare` (or the agreed shape): 7-session averages, the sleep-study values from `clinicalInfo`, snoring in hours on both sides (KAM minutes converted), `null` sleep-study values when the patient has none.
-- [ ] Regenerate the client; extend the stats entity types.
-- [ ] Comparison cards with the grey KAM and orange Sleep Study values and the legend; a clear "no sleep study" message when the values are `null`.
-- [ ] Docs: `apps/api/CLAUDE.md` and `apps/web/CLAUDE.md` for the comparison and the unit rule.
+- [x] Tests first, then `range=compare` (or the agreed shape): 7-session averages, the sleep-study values from `clinicalInfo`, snoring in hours on both sides (KAM minutes converted), `null` sleep-study values when the patient has none.
+- [x] Regenerate the client; extend the stats entity types.
+- [x] Comparison cards with the grey KAM and orange Sleep Study values and the legend; a clear "no sleep study" message when the values are `null`.
+- [x] Docs: `apps/api/CLAUDE.md` and `apps/web/CLAUDE.md` for the comparison and the unit rule.
 
 **Tests:** API unit tests for the unit conversion and missing sleep study; e2e for a patient with and one without sleep-study data. Browser check against Figma 3519-24171 and the no-sleep-study case.
 
