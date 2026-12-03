@@ -1,6 +1,6 @@
 # Plan: KAM Stats on the Patient Details Page
 
-**PRD:** docs/prd-kam-stats.md
+**PRD:** docs/prds/prd-kam-stats.md
 **Date:** 2026-11-30
 
 Open questions in the PRD (thresholds, sampling interval, ingestion, "last session" scope, ring meaning, tab labels, info text) are not answered yet. The plan uses documented placeholders where it needs a value (thresholds, 1 sample per minute, newest session across all devices, ring = hours against 7 h, tab labels "sessions", short info texts) and keeps them in one config place per app so they are easy to change.
@@ -84,4 +84,4 @@ Open questions in the PRD (thresholds, sampling interval, ingestion, "last sessi
 
 **Tests:** Manual regression of the PRD user scenarios (every tab, empty, partial sessions, no sleep study, other-facility 404, failed load with Retry); the checks listed in the last task.
 
-**Definition of Done:** Every acceptance criterion in `docs/prd-kam-stats.md` is ticked and the checks above pass.
+**Definition of Done:** Every acceptance criterion in `docs/prds/prd-kam-stats.md` is ticked and the checks above pass.

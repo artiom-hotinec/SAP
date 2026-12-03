@@ -5,7 +5,7 @@
 
 ## Objective
 
-Let providers see a patient's KAM device therapy stats (usage, blood oxygen, heart rate, snoring, movement) on the patient details page, for the last session, the last 7 and 30 sessions, and against the patient's sleep study. The API already stores therapy sessions but exposes no stats and has no way to record sessions or per-session measurements, so the "KAM Stats" section is missing from the page (it was out of scope in `docs/prd-patient-page.md`, phase 8).
+Let providers see a patient's KAM device therapy stats (usage, blood oxygen, heart rate, snoring, movement) on the patient details page, for the last session, the last 7 and 30 sessions, and against the patient's sleep study. The API already stores therapy sessions but exposes no stats and has no way to record sessions or per-session measurements, so the "KAM Stats" section is missing from the page (it was out of scope in `docs/prds/prd-patient-page.md`, phase 8).
 
 ## User Scenarios
 

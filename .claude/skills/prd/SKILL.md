@@ -7,7 +7,7 @@ description: I create a PRD (Product Requirements Document) for a feature, follo
 
 Create a PRD (Product Requirements Document) for the following feature: $ARGUMENTS
 
-Save the result to a file named 'docs/prd-$ARGUMENTS.md' (use an English translation and kebab-case)
+Save the result to a file named 'docs/prds/prd-$ARGUMENTS.md' (use an English translation and kebab-case)
 
 If the 'docs' directory does not exist, create it
 

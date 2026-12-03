@@ -1,6 +1,6 @@
 # Plan: Patient Page and Create/Edit Patient Modal
 
-**PRD:** docs/prd-patient-page.md
+**PRD:** docs/prds/prd-patient-page.md
 **Date:** 2026-11-26
 
 ## Notes
