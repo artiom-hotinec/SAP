@@ -15,16 +15,17 @@ See `AGENTS.md` for NestJS Observe (production telemetry) setup and usage.
 
 ## Structure
 
-- `src/main.ts` — bootstrap: cookie parser, global `ValidationPipe({ whitelist: true })`, Swagger UI at `/api/docs` and the OpenAPI YAML at `/api/docs-yaml`; `src/app.module.ts` — root module (`ConfigModule` global and validated by `validateEnv`, the global `PrismaExceptionFilter` via `APP_FILTER`, `DbModule`, `AuthModule`, `UserModule`, `StatisticsModule`, `FacilitiesModule`, `ProvidersModule`, `PasswordModule`, `DeviceModule`, `PatientModule`, `StorageModule`, `PatientMessageModule`, `PatientDocumentModule`, `PatientNoteModule`)
+- `src/main.ts` — bootstrap: cookie parser, global `ValidationPipe({ whitelist: true })`, `AppLogger` (see "Logging"), Swagger UI at `/api/docs` and the OpenAPI YAML at `/api/docs-yaml`; `src/app.module.ts` — root module (`ConfigModule` global and validated by `validateEnv`, the global `PrismaExceptionFilter` via `APP_FILTER`, `RequestIdMiddleware` on every route via `configure()`, `DbModule`, `AuthModule`, `UserModule`, `StatisticsModule`, `FacilitiesModule`, `ProvidersModule`, `PasswordModule`, `DeviceModule`, `PatientModule`, `StorageModule`, `PatientMessageModule`, `PatientDocumentModule`, `PatientNoteModule`)
 - One folder per feature in `src/` (`auth`, `user`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`), each with `*.module.ts`, `*.controller.ts`, `*.service.ts` and `dto.ts`. `src/app.controller.ts` is the starter `GET /` hello route
 - `src/db/` — `DbModule` / `DbService`: a `PrismaClient` (pg adapter) built from `DATABASE_URL`; inject `DbService` to query
 - `src/generated/prisma/` — generated Prisma client (don't edit); `prisma/schema.prisma` is the source of truth for the DB, `prisma/migrations/` holds the migrations
 - `src/patient/` — the patient routes; unlike the other features its DTOs are one class per file in `dto/` and the pure helpers live in `lib/` (`to-patient-dto.ts`: `patientInclude` + `toPatientDto`, `activity-filter.ts`, `clinical-info.ts`, `avatar.ts`). `patient-document/`, `patient-note/` and `patient-message/` are the `/patients/:patientId/...` sub-resources
 - `src/config/` — `env.validation.ts`: the `Env` class (`class-validator` + `class-transformer`) and `validateEnv`, passed to `ConfigModule.forRoot({ validate })`. See "Environment"
 - `src/common/filters/` — `PrismaExceptionFilter`, the global filter for Prisma errors. See "Error handling"
+- `src/common/request-context/` — `request-context.ts` (`AsyncLocalStorage` store, `runWithRequestId`, `getRequestId`) and `request-id.middleware.ts` (request ID + access log); `src/common/logger/app.logger.ts` — `AppLogger` and `resolveLogLevels`. See "Logging"
 - `src/storage/` — `StorageModule` / `StorageService`: files on local disk under `UPLOADS_DIR` (`put` / `get` / `delete` by key); `src/common/` — shared helpers and filters (`filename.helper.ts`, `date.helper.ts`)
 - `src/types/express.d.ts` — typing for `req.session`
-- specs live beside sources as `*.spec.ts`; `test/` — e2e tests (`auth`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`, `prisma-exception`, `app`). They hit the real dev database and run sequentially (`fileParallelism: false`); each spec removes the rows it creates
+- specs live beside sources as `*.spec.ts`; `test/` — e2e tests (`auth`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`, `prisma-exception`, `request-id`, `access-log`, `app`). They hit the real dev database and run sequentially (`fileParallelism: false`); each spec removes the rows it creates
 - `docs/` — design notes; `docs/db-entities.md` holds the DB entities derived from the Figma file (planning notes, `prisma/schema.prisma` is what actually exists)
 
 ## Endpoints
@@ -115,6 +116,7 @@ The environment is validated once at startup by `validateEnv` (`src/config/env.v
 | `JWT_SECRET`   | yes      |           | `AuthModule` (signing) and `AuthGuard` (verifying)                    |
 | `PORT`         | no       | `3003`    | `main.ts`; must be an integer from 1 to 65535, a string is converted  |
 | `UPLOADS_DIR`  | no       | `uploads` | `StorageService` (relative to the working directory; read at startup) |
+| `LOG_LEVEL`    | no       | `log`     | `main.ts`; one of `error`, `warn`, `log`, `debug`, `verbose`          |
 
 Read variables through `ConfigService<Env, true>` and pass `{ infer: true }`, for example `config.get('PORT', { infer: true })`; that gives a typed value without `undefined`. Don't read `process.env` in app code. To add a variable, add it to the `Env` class with its validators and a default if it is optional.
 
@@ -133,6 +135,16 @@ Read variables through `ConfigService<Env, true>` and pass `{ infer: true }`, fo
 | anything else          | 500    | `{ statusCode: 500, message: 'Internal server error' }` |
 
 `fields` comes from `meta.target`; with the pg driver adapter P2002 has no target, so it is `[]`. The 500 body never contains database details. Only 5xx is logged (with the stack, through `Logger`); the 4xx cases are not.
+
+## Logging
+
+Every request gets an ID, and every log line written while handling it carries that ID.
+
+- **Request ID.** `RequestIdMiddleware` (registered for all routes in `AppModule.configure()`, so e2e specs get it too) reuses an incoming `x-request-id` header only if it matches `^[A-Za-z0-9._-]{1,64}$`; anything else (missing, too long, spaces, newlines, a repeated header) is replaced by `randomUUID()`. The ID is set on `req.id`, returned in the `x-request-id` response header (also for 401 and 404), and kept in an `AsyncLocalStorage` store for the rest of the request. Read it anywhere with `getRequestId()` (`undefined` outside a request).
+- **Logger.** `AppLogger` extends Nest's `ConsoleLogger` and adds `requestId` to every line: a `requestId` field in JSON mode, `[requestId]` after the context in text mode. JSON output when `NODE_ENV=production`, readable output otherwise. Services keep using `new Logger(ClassName.name)`; they get the ID without changes (for example the `PrismaExceptionFilter` lines). `LOG_LEVEL` is a threshold: `warn` enables `warn`, `error` and `fatal`; `fatal` is always on and is not a valid `LOG_LEVEL` value. `resolveLogLevels` converts it for Nest. `main.ts` installs the logger with `app.useLogger(...)` after `listen`, so the very first startup lines still use Nest's default logger; the production switch reads `NODE_ENV` directly, an exception to the "no `process.env`" rule above.
+- **Access log.** The middleware writes one line per request when the response finishes (`res.on('finish')`), not an interceptor, because guards run before interceptors and an interceptor would miss the 401/403 from `AuthGuard` and unknown routes. Context `HTTP`: `GET /patients/:patientId/notes 200 12ms` plus the fields `method`, `route`, `status`, `durationMs` and `userId` (only when `req.session` is set), and `requestId` from `AppLogger`. Level by status: 2xx/3xx `log`, 4xx `warn`, 5xx `error`. `/api/docs*` is skipped.
+- **Never logged.** Request or response bodies, cookies, the `authorization` header, query strings (`GET /patients?q=` carries patient names), raw URLs and ids in paths, and anything from the session except its `id`. A route that matched nothing is logged as `unmatched`, never by its URL. Keep this allow-list when adding fields to the access log.
+- **Tests.** Unit: `request-id.middleware.spec.ts`, `access-log.spec.ts`, `app.logger.spec.ts`; e2e: `test/request-id.e2e-spec.ts`, `test/access-log.e2e-spec.ts`. Specs that build the app from `AppModule` get the middleware, but not `AppLogger`, which `main.ts` installs.
 
 ## OpenAPI and the web client
 

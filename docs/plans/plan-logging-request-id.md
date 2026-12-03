@@ -77,9 +77,9 @@
 **Impacts:** Docs
 **Tasks:**
 
-- [ ] Update `apps/api/CLAUDE.md`: add a "Logging" section (header, log format, `LOG_LEVEL`, what is never logged), and update the `src/common/` and `src/main.ts` lines in "Structure".
-- [ ] Tick item 2 in `docs/notes/backend-improvements.md`.
-- [ ] Run `npm run test:api`, `npm run test:e2e:api`, `npm run lint` and `npm run build`; the OpenAPI schema is unchanged.
+- [x] Update `apps/api/CLAUDE.md`: add a "Logging" section (header, log format, `LOG_LEVEL`, what is never logged), and update the `src/common/` and `src/main.ts` lines in "Structure".
+- [x] Tick item 2 in `docs/notes/backend-improvements.md`.
+- [x] Run `npm run test:api`, `npm run test:e2e:api`, `npm run lint` and `npm run build`; the OpenAPI schema is unchanged.
 
 **Definition of Done:** All checks pass and the docs match the code.
 
