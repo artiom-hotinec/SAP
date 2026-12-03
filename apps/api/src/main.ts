@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
 import { ConfigService } from '@nestjs/config';
 import { Env } from './config/env.validation.js';
+import { AppLogger, resolveLogLevels } from './common/logger/app.logger.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -27,5 +28,12 @@ async function bootstrap() {
 
   const env = app.get<ConfigService<Env, true>>(ConfigService);
   await app.listen(env.get('PORT', { infer: true }));
+
+  app.useLogger(
+    new AppLogger({
+      json: process.env.NODE_ENV === 'production',
+      logLevels: resolveLogLevels(env.get('LOG_LEVEL', { infer: true })),
+    }),
+  );
 }
 await bootstrap();

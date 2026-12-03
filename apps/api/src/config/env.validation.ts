@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import {
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsString,
@@ -8,6 +9,9 @@ import {
   validateSync,
 } from 'class-validator';
 import { plainToInstance, Type } from 'class-transformer';
+
+export const LOG_LEVELS = ['error', 'warn', 'log', 'debug', 'verbose'] as const;
+export type LogLevelName = (typeof LOG_LEVELS)[number];
 
 export class Env {
   @IsString()
@@ -27,6 +31,9 @@ export class Env {
   @IsString()
   @IsNotEmpty()
   UPLOADS_DIR: string = 'uploads';
+
+  @IsIn(LOG_LEVELS)
+  LOG_LEVEL: LogLevelName = 'log';
 }
 
 export function validateEnv(config: Record<string, string | undefined>): Env {

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -18,6 +18,7 @@ import { PatientNoteModule } from './patient-note/patient-note.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { APP_FILTER } from '@nestjs/core';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.js';
+import { RequestIdMiddleware } from './common/request-context/request-id.middleware.js';
 
 @Module({
   imports: [
@@ -47,4 +48,8 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.
     AppService,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestIdMiddleware).forRoutes('*');
+  }
+}
