@@ -52,4 +52,24 @@ describe('validateEnv', () => {
   it('throws a message naming PORT when it is not numeric', () => {
     expect(() => validateEnv({ ...valid, PORT: 'abc' })).toThrow(/PORT/);
   });
+
+  it('defaults LOG_LEVEL to log', () => {
+    expect(validateEnv(valid).LOG_LEVEL).toBe('log');
+  });
+
+  it.each(['error', 'warn', 'log', 'debug', 'verbose'])(
+    'accepts LOG_LEVEL=%s',
+    (level) => {
+      expect(validateEnv({ ...valid, LOG_LEVEL: level }).LOG_LEVEL).toBe(level);
+    },
+  );
+
+  it.each(['info', 'WARN', 'fatal', ''])(
+    'throws a message naming LOG_LEVEL for the invalid value %j',
+    (level) => {
+      expect(() => validateEnv({ ...valid, LOG_LEVEL: level })).toThrow(
+        /LOG_LEVEL/,
+      );
+    },
+  );
 });

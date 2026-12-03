@@ -31,11 +31,11 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first: unit tests for the middleware. A valid incoming ID is reused. A missing or malformed ID (too long, bad characters) is replaced. The response header is set. The store holds the ID inside `next()`.
-- [ ] Add `src/common/request-context/request-context.ts`: `AsyncLocalStorage` store and `getRequestId()`.
-- [ ] Add `src/common/request-context/request-id.middleware.ts`: set `req.id`, set the header, run `next()` inside the store.
-- [ ] Make `AppModule` implement `NestModule` and apply the middleware with `forRoutes('*')` in `configure()`.
-- [ ] E2E: an unauthenticated 401 route returns `x-request-id`; sending a valid one returns the same value.
+- [x] Tests first: unit tests for the middleware. A valid incoming ID is reused. A missing or malformed ID (too long, bad characters) is replaced. The response header is set. The store holds the ID inside `next()`.
+- [x] Add `src/common/request-context/request-context.ts`: `AsyncLocalStorage` store and `getRequestId()`.
+- [x] Add `src/common/request-context/request-id.middleware.ts`: set `req.id`, set the header, run `next()` inside the store.
+- [x] Make `AppModule` implement `NestModule` and apply the middleware with `forRoutes('*')` in `configure()`.
+- [x] E2E: an unauthenticated 401 route returns `x-request-id`; sending a valid one returns the same value.
 
 **Tests:** Middleware unit tests and the e2e check above; the existing e2e suites still pass.
 
@@ -47,11 +47,11 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first: unit test that `AppLogger` adds `requestId` inside the store and adds nothing outside it.
-- [ ] Add `src/common/logger/app.logger.ts`: `AppLogger extends ConsoleLogger`, adds `requestId` from the store.
-- [ ] Add `LOG_LEVEL` (`error|warn|log|debug|verbose`, default `log`) to `src/config/env.validation.ts`, its unit test and the root `.env.example`.
-- [ ] In `main.ts`, create the app with `logger: new AppLogger(...)`: JSON output when `NODE_ENV=production`, colored output otherwise, levels from `LOG_LEVEL`.
-- [ ] Check that the `PrismaExceptionFilter` log lines now show the ID, without changing the filter.
+- [x] Tests first: unit test that `AppLogger` adds `requestId` inside the store and adds nothing outside it.
+- [x] Add `src/common/logger/app.logger.ts`: `AppLogger extends ConsoleLogger`, adds `requestId` from the store.
+- [x] Add `LOG_LEVEL` (`error|warn|log|debug|verbose`, default `log`) to `src/config/env.validation.ts`, its unit test and the root `.env.example`.
+- [x] In `main.ts`, create the app with `logger: new AppLogger(...)`: JSON output when `NODE_ENV=production`, colored output otherwise, levels from `LOG_LEVEL`.
+- [x] Check that the `PrismaExceptionFilter` log lines now show the ID, without changing the filter (covered by a unit test in `app.logger.spec.ts`).
 
 **Tests:** `AppLogger` unit test and the `validateEnv` cases for `LOG_LEVEL` (valid value, invalid value, default).
 
@@ -63,9 +63,9 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first: the line has the route pattern (`/patients/:id/notes`) and no query string; the level follows the status (2xx `log`, 4xx `warn`, 5xx `error`); `userId` appears only when `req.session` is set; `/api/docs*` is skipped.
-- [ ] In the middleware, on `res.on('finish')`, log `method`, route pattern, `status`, `durationMs`, `requestId`, `userId`. For a route that did not match, log the method and a fixed `unmatched` path, never the raw URL.
-- [ ] Confirm by hand that a request with `?q=John`, a body and a cookie produces a line with none of them.
+- [x] Tests first: the line has the route pattern (`/patients/:id/notes`) and no query string; the level follows the status (2xx `log`, 4xx `warn`, 5xx `error`); `userId` appears only when `req.session` is set; `/api/docs*` is skipped.
+- [x] In the middleware, on `res.on('finish')`, log `method`, route pattern, `status`, `durationMs`, `requestId`, `userId`. For a route that did not match, log the method and a fixed `unmatched` path, never the raw URL.
+- [x] Confirm that a request with `?q=John`, a body and a cookie produces a line with none of them (covered by `test/access-log.e2e-spec.ts` rather than by hand).
 
 **Tests:** The unit tests above plus an e2e request with a query string and a bad cookie.
 
@@ -77,9 +77,9 @@
 **Impacts:** Docs
 **Tasks:**
 
-- [ ] Update `apps/api/CLAUDE.md`: add a "Logging" section (header, log format, `LOG_LEVEL`, what is never logged), and update the `src/common/` and `src/main.ts` lines in "Structure".
-- [ ] Tick item 2 in `docs/notes/backend-improvements.md`.
-- [ ] Run `npm run test:api`, `npm run test:e2e:api`, `npm run lint` and `npm run build`; the OpenAPI schema is unchanged.
+- [x] Update `apps/api/CLAUDE.md`: add a "Logging" section (header, log format, `LOG_LEVEL`, what is never logged), and update the `src/common/` and `src/main.ts` lines in "Structure".
+- [x] Tick item 2 in `docs/notes/backend-improvements.md`.
+- [x] Run `npm run test:api`, `npm run test:e2e:api`, `npm run lint` and `npm run build`; the OpenAPI schema is unchanged.
 
 **Definition of Done:** All checks pass and the docs match the code.
 
