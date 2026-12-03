@@ -12,7 +12,7 @@ npm workspaces and `apps/*` already covers the new app. The decisions below need
    - Cookie handling in the app: fragile on native.
 
    Mobile also needs short-lived access tokens plus refresh tokens, so the refresh-token item in
-   `docs/backend-improvements.md` becomes a prerequisite.
+   `docs/notes/backend-improvements.md` becomes a prerequisite.
 
 2. **API client sharing.** The orval client lives in `apps/web` under FSD. To reuse it, move it into
    `packages/api-client` (generated from the same OpenAPI schema) and import it from both apps. Alternative:

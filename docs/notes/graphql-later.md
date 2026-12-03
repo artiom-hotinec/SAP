@@ -20,13 +20,13 @@ can run it next to REST in the same app, so it can be adopted one module at a ti
 - **Performance traps.** Nested queries cause N+1 problems and need DataLoader. Stats aggregates need
   query-depth and complexity limits.
 - **Caching and errors.** HTTP caching gets harder. Every response is a 200 with an `errors` array, which
-  affects the global exception filter planned in `docs/backend-improvements.md`.
+  affects the global exception filter planned in `docs/notes/backend-improvements.md`.
 - **File uploads.** `patient-document` uploads are awkward in GraphQL and would stay on REST.
 
 ## Triggers: when it would be worth it
 
 - The mobile app and web need very different data shapes from the same entities, and many near-duplicate
-  endpoints appear (see `docs/mobile-app-react-native.md`).
+  endpoints appear (see `docs/notes/mobile-app-react-native.md`).
 - Screens such as patient details need many nested resources, and one round trip would replace several calls.
 - The API is exposed to third-party consumers who need flexible queries.
 

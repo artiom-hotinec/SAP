@@ -7,7 +7,7 @@ description: Break down the PRD into implementation phases. Use this approach wh
 
 Read the PRD from the file: $ARGUMENTS
 
-Create an implementation plan and save it to the file 'docs/plan-$ARGUMENTS.md'
+Create an implementation plan and save it to the file 'docs/plans/plan-$ARGUMENTS.md'
 
 ## Plan Structure:
 

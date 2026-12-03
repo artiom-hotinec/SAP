@@ -1,6 +1,6 @@
 # Plan: Env validation and global Prisma exception filter
 
-**Source:** item 1 in `docs/backend-improvements.md`
+**Source:** item 1 in `docs/notes/backend-improvements.md`
 **Date:** 2026-12-02
 
 ## Current state
@@ -47,7 +47,7 @@
 - [x] Implement `src/common/filters/prisma-exception.filter.ts` with `@Catch(Prisma.PrismaClientKnownRequestError)`. Nest's default handling already covers `HttpException` and unknown errors, so only Prisma errors need a filter. Log 5xx with the stack through `Logger`; do not log 4xx.
 - [x] Register it with an `APP_FILTER` provider in `AppModule`.
 - [x] Keep the local P2002 and P2025 mappings in `patient.service.ts` and `patient-document.service.ts`: they return specific `type` values. The filter is a safety net.
-- [x] Update `apps/api/CLAUDE.md` with the mapping table and tick item 1 in `docs/backend-improvements.md`.
+- [x] Update `apps/api/CLAUDE.md` with the mapping table and tick item 1 in `docs/notes/backend-improvements.md`.
 
 | Prisma code            | Status | Body                                               |
 | ---------------------- | ------ | -------------------------------------------------- |
