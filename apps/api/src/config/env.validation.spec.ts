@@ -72,4 +72,78 @@ describe('validateEnv', () => {
       );
     },
   );
+
+  describe('mail', () => {
+    it('applies the Mailpit-friendly defaults', () => {
+      const env = validateEnv(valid);
+
+      expect(env.MAIL_HOST).toBe('localhost');
+      expect(env.MAIL_PORT).toBe(1025);
+      expect(env.MAIL_SECURE).toBe(false);
+      expect(env.MAIL_FROM).toBe('SAP <no-reply@sap.local>');
+      expect(env.WEB_URL).toBe('http://localhost:3000');
+    });
+
+    it('leaves MAIL_USER and MAIL_PASSWORD unset by default', () => {
+      const env = validateEnv(valid);
+
+      expect(env.MAIL_USER).toBeUndefined();
+      expect(env.MAIL_PASSWORD).toBeUndefined();
+    });
+
+    it('keeps explicit mail values', () => {
+      const env = validateEnv({
+        ...valid,
+        MAIL_HOST: 'smtp.example.com',
+        MAIL_PORT: '465',
+        MAIL_SECURE: 'true',
+        MAIL_USER: 'mailer',
+        MAIL_PASSWORD: 'pw',
+        MAIL_FROM: 'No Reply <no-reply@example.com>',
+        WEB_URL: 'https://app.example.com',
+      });
+
+      expect(env.MAIL_HOST).toBe('smtp.example.com');
+      expect(env.MAIL_PORT).toBe(465);
+      expect(env.MAIL_SECURE).toBe(true);
+      expect(env.MAIL_USER).toBe('mailer');
+      expect(env.MAIL_PASSWORD).toBe('pw');
+      expect(env.MAIL_FROM).toBe('No Reply <no-reply@example.com>');
+      expect(env.WEB_URL).toBe('https://app.example.com');
+    });
+
+    it('coerces MAIL_PORT from a string to a number', () => {
+      const env = validateEnv({ ...valid, MAIL_PORT: '2525' });
+
+      expect(env.MAIL_PORT).toBe(2525);
+      expect(typeof env.MAIL_PORT).toBe('number');
+    });
+
+    it.each(['abc', '0', '65536', '-1', '25.5', ''])(
+      'throws a message naming MAIL_PORT for the invalid value %j',
+      (port) => {
+        expect(() => validateEnv({ ...valid, MAIL_PORT: port })).toThrow(
+          /MAIL_PORT/,
+        );
+      },
+    );
+
+    it.each([
+      ['true', true],
+      ['false', false],
+    ])('parses MAIL_SECURE=%s as the boolean %s', (value, expected) => {
+      expect(validateEnv({ ...valid, MAIL_SECURE: value }).MAIL_SECURE).toBe(
+        expected,
+      );
+    });
+
+    it.each(['yes', '1', '0', 'TRUE', ''])(
+      'throws a message naming MAIL_SECURE for the invalid value %j',
+      (value) => {
+        expect(() => validateEnv({ ...valid, MAIL_SECURE: value })).toThrow(
+          /MAIL_SECURE/,
+        );
+      },
+    );
+  });
 });

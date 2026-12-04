@@ -1,14 +1,17 @@
 import 'reflect-metadata';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
+  IsUrl,
   Max,
   Min,
   validateSync,
 } from 'class-validator';
-import { plainToInstance, Type } from 'class-transformer';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 
 export const LOG_LEVELS = ['error', 'warn', 'log', 'debug', 'verbose'] as const;
 export type LogLevelName = (typeof LOG_LEVELS)[number];
@@ -34,6 +37,41 @@ export class Env {
 
   @IsIn(LOG_LEVELS)
   LOG_LEVEL: LogLevelName = 'log';
+
+  @IsString()
+  @IsNotEmpty()
+  MAIL_HOST: string = 'localhost';
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  MAIL_PORT: number = 1025;
+
+  @IsString()
+  @IsOptional()
+  MAIL_USER: string | undefined;
+
+  @IsString()
+  @IsOptional()
+  MAIL_PASSWORD: string | undefined;
+
+  @IsString()
+  @IsNotEmpty()
+  MAIL_FROM: string = 'SAP <no-reply@sap.local>';
+
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  MAIL_SECURE: boolean = false;
+
+  @IsString()
+  @IsNotEmpty()
+  @IsUrl({
+    require_tld: false,
+  })
+  WEB_URL: string = 'http://localhost:3000';
 }
 
 export function validateEnv(config: Record<string, string | undefined>): Env {
