@@ -56,10 +56,10 @@
 **Impacts:** Backend, Database
 **Tasks:**
 
-- [ ] Add `emailVerifiedAt` to `User` and the `EmailVerificationToken` model; migration backfills `emailVerifiedAt = now()` for existing users. Regenerate the Prisma client.
-- [ ] Update `prisma/seed-test-provider.mjs` (and any other seed that creates users) to set `emailVerifiedAt`.
-- [ ] Tests first: token service unit tests. Issue returns a raw token and stores only its hash; consume succeeds once; expired, used and unknown tokens fail the same way; issuing a new token invalidates earlier unused ones.
-- [ ] Add `src/auth/email-verification.service.ts` with `issue(userId)` and `consume(rawToken)`. Compare hashes, not raw tokens.
+- [x] Add `emailVerifiedAt` to `User` and the `EmailVerificationToken` model; migration backfills `emailVerifiedAt = now()` for existing users. Regenerate the Prisma client.
+- [x] Update `prisma/seed-test-provider.mjs` (and any other seed that creates users) to set `emailVerifiedAt`.
+- [x] Tests first: token service unit tests. Issue returns a raw token and stores only its hash; consume succeeds once; expired, used and unknown tokens fail the same way; issuing a new token invalidates earlier unused ones.
+- [x] Add `src/auth/email-verification.service.ts` with `issue(userId)` and `consume(rawToken)`. Compare hashes, not raw tokens.
 
 **Tests:** Unit tests above; `zz-schema.e2e-spec.ts` still passes after the migration.
 
