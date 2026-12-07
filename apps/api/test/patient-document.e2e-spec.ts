@@ -10,6 +10,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DbService } from './../src/db/db.service.js';
 import { PatientDocumentDto } from './../src/patient-document/dto.js';
+import { createVerifiedUser } from './helpers/verified-user.js';
 
 // PatientDocumentDto as it arrives over HTTP (dates are ISO strings).
 type DocumentJson = Omit<PatientDocumentDto, 'uploadedAt'> & {
@@ -145,10 +146,7 @@ describe('Patient documents (e2e)', () => {
     db = app.get(DbService);
 
     const email = `${uniq('user')}@example.com`;
-    await http()
-      .post('/auth/register')
-      .send({ email, password: PASSWORD })
-      .expect(201);
+    await createVerifiedUser(db, email, PASSWORD);
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     created.users.push(user.id);
 

@@ -59,6 +59,22 @@ const createFakeDb = (users: UserRow[]) => {
       },
       findUnique: ({ where }: { where: { tokenHash: string } }) =>
         Promise.resolve(tokens.find((t) => matches(t, where)) ?? null),
+      findFirst: ({
+        where,
+        orderBy,
+      }: {
+        where: TokenWhere;
+        orderBy?: { createdAt: 'asc' | 'desc' };
+      }) => {
+        const rows = tokens
+          .filter((t) => matches(t, where))
+          .sort((a, b) =>
+            orderBy?.createdAt === 'desc'
+              ? b.createdAt.getTime() - a.createdAt.getTime()
+              : a.createdAt.getTime() - b.createdAt.getTime(),
+          );
+        return Promise.resolve(rows[0] ?? null);
+      },
       updateMany: ({
         where,
         data,
@@ -168,6 +184,40 @@ describe('EmailVerificationService', () => {
       await service.issue('user-1');
 
       expect(tokens[0].usedAt).toEqual(usedAt);
+    });
+  });
+
+  describe('lastIssuedAt', () => {
+    it('returns null when the user has no tokens', async () => {
+      await expect(service.lastIssuedAt('user-1')).resolves.toBeNull();
+    });
+
+    it('returns when the only token was issued', async () => {
+      await service.issue('user-1');
+
+      await expect(service.lastIssuedAt('user-1')).resolves.toEqual(NOW);
+    });
+
+    it('returns the time of the newest token', async () => {
+      await service.issue('user-1');
+      const later = new Date(NOW.getTime() + 5 * 60 * 1000);
+      vi.setSystemTime(later);
+      await service.issue('user-1');
+
+      await expect(service.lastIssuedAt('user-1')).resolves.toEqual(later);
+    });
+
+    it('counts a used token too', async () => {
+      const raw = await service.issue('user-1');
+      await service.consume(raw);
+
+      await expect(service.lastIssuedAt('user-1')).resolves.toEqual(NOW);
+    });
+
+    it('ignores the tokens of other users', async () => {
+      await service.issue('user-2');
+
+      await expect(service.lastIssuedAt('user-1')).resolves.toBeNull();
     });
   });
 

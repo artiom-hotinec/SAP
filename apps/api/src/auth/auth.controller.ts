@@ -12,7 +12,14 @@ import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CookieService } from './cookie.service.js';
 import { AuthService } from './auth.service.js';
-import { GetSessionInfoDto, SignInBodyDto, SignUpBodyDto } from './dto.js';
+import {
+  ConfirmEmailBodyDto,
+  GetSessionInfoDto,
+  ResendConfirmationBodyDto,
+  SignInBodyDto,
+  SignUpBodyDto,
+  SignUpResponseDto,
+} from './dto.js';
 import { SessionInfo } from './session-info.decorator.js';
 import { AuthGuard } from './auth.guard.js';
 
@@ -24,19 +31,9 @@ export class AuthController {
   ) {}
 
   @Post('register')
-  @ApiCreatedResponse()
-  async signUp(
-    @Body() body: SignUpBodyDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const { accessToken } = await this.authService.signUp(
-      body.email,
-      body.password,
-    );
-
-    this.cookieService.setToken(res, accessToken);
-
-    return { accessToken };
+  @ApiCreatedResponse({ type: SignUpResponseDto })
+  signUp(@Body() body: SignUpBodyDto): Promise<SignUpResponseDto> {
+    return this.authService.signUp(body.email, body.password);
   }
 
   @Post('login')
@@ -69,5 +66,19 @@ export class AuthController {
   @UseGuards(AuthGuard)
   getSessionInfo(@SessionInfo() session: GetSessionInfoDto) {
     return session;
+  }
+
+  @Post('confirm-email')
+  @ApiOkResponse()
+  @HttpCode(HttpStatus.OK)
+  confirmEmail(@Body() body: ConfirmEmailBodyDto) {
+    return this.authService.confirmEmail(body.token);
+  }
+
+  @Post('resend-confirmation')
+  @ApiOkResponse()
+  @HttpCode(HttpStatus.OK)
+  resendConfirmationEmail(@Body() body: ResendConfirmationBodyDto) {
+    return this.authService.resendConfirmationEmail(body.email);
   }
 }

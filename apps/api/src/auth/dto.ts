@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 export class SignUpBodyDto {
   @ApiProperty({
@@ -13,6 +13,11 @@ export class SignUpBodyDto {
   })
   @IsNotEmpty()
   password: string;
+}
+
+export class SignUpResponseDto {
+  @ApiProperty({ example: 'test@gmail.com' })
+  email: string;
 }
 
 export class SignInBodyDto {
@@ -41,4 +46,18 @@ export class GetSessionInfoDto {
 
   @ApiProperty()
   exp: number;
+}
+
+export class ConfirmEmailBodyDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  token: string;
+}
+
+export class ResendConfirmationBodyDto {
+  @ApiProperty()
+  @IsEmail()
+  @IsNotEmpty()
+  email: string;
 }

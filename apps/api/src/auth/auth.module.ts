@@ -8,9 +8,13 @@ import { UserModule } from '../user/user.module.js';
 import { PasswordModule } from '../password/password.module.js';
 import type { Env } from '../config/env.validation.js';
 import { EmailVerificationService } from './email-verification.service.js';
+import { DbModule } from '../db/db.module.js';
+import { MailModule } from '../mail/mail.module.js';
 
 @Module({
   imports: [
+    DbModule,
+    MailModule,
     PasswordModule,
     UserModule,
     JwtModule.registerAsync({

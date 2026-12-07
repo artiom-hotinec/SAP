@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 const TOKEN_BYTES = 32;
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+export const RESEND_COOLDOWN_MS = 60_000;
 
 const hashToken = (rawToken: string) =>
   createHash('sha256').update(rawToken).digest('hex');
@@ -62,5 +63,14 @@ export class EmailVerificationService {
         data: { emailVerifiedAt: now },
       });
     });
+  }
+
+  async lastIssuedAt(userId: string): Promise<Date | null> {
+    const last = await this.db.emailVerificationToken.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    return last?.createdAt ?? null;
   }
 }

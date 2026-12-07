@@ -7,6 +7,7 @@ import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
 import type { DeviceDto } from './../src/device/dto.js';
+import { createVerifiedUser } from './helpers/verified-user.js';
 
 /**
  * E2E contract for /device (every route requires the `access-token` cookie,
@@ -160,10 +161,7 @@ describe('Device (e2e)', () => {
     db = app.get(DbService);
 
     const email = `${uniq('user')}@example.com`;
-    await http()
-      .post('/auth/register')
-      .send({ email, password: PASSWORD })
-      .expect(201);
+    await createVerifiedUser(db, email, PASSWORD);
     created.users.push(
       (await db.user.findUniqueOrThrow({ where: { email } })).id,
     );

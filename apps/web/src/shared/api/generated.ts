@@ -12,6 +12,10 @@ export interface SignUpBodyDto {
   password: string;
 }
 
+export interface SignUpResponseDto {
+  email: string;
+}
+
 export interface SignInBodyDto {
   email: string;
   password: string;
@@ -22,6 +26,14 @@ export interface GetSessionInfoDto {
   email: string;
   iat: number;
   exp: number;
+}
+
+export interface ConfirmEmailBodyDto {
+  token: string;
+}
+
+export interface ResendConfirmationBodyDto {
+  email: string;
 }
 
 export type UserDtoUnitsPreference = typeof UserDtoUnitsPreference[keyof typeof UserDtoUnitsPreference];
@@ -568,16 +580,8 @@ export interface CreatePatientNoteDto {
 
 export type FacilitiesControllerGetFacilitiesParams = {
   q?: string;
-  sortBy?: FacilitiesControllerGetFacilitiesSortBy;
+  sortBy?: string;
 };
-
-export type FacilitiesControllerGetFacilitiesSortBy = typeof FacilitiesControllerGetFacilitiesSortBy[keyof typeof FacilitiesControllerGetFacilitiesSortBy];
-
-
-export const FacilitiesControllerGetFacilitiesSortBy = {
-  name: 'name',
-  dateAdded: 'dateAdded',
-} as const;
 
 export type ProvidersControllerGetProvidersParams = {
   q?: string;
@@ -617,8 +621,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 export const authControllerSignUp = (
     signUpBodyDto: BodyType<SignUpBodyDto>,
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
+ options?: SecondParameter<typeof createInstance<SignUpResponseDto>>,) => {
+      return createInstance<SignUpResponseDto>(
       {url: `/auth/register`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: signUpBodyDto
@@ -651,6 +655,28 @@ export const authControllerGetSessionInfo = (
  options?: SecondParameter<typeof createInstance<GetSessionInfoDto>>,) => {
       return createInstance<GetSessionInfoDto>(
       {url: `/auth/session`, method: 'GET'
+    },
+      options);
+    }
+
+export const authControllerConfirmEmail = (
+    confirmEmailBodyDto: BodyType<ConfirmEmailBodyDto>,
+ options?: SecondParameter<typeof createInstance<void>>,) => {
+      return createInstance<void>(
+      {url: `/auth/confirm-email`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: confirmEmailBodyDto
+    },
+      options);
+    }
+
+export const authControllerResendConfirmationEmail = (
+    resendConfirmationBodyDto: BodyType<ResendConfirmationBodyDto>,
+ options?: SecondParameter<typeof createInstance<void>>,) => {
+      return createInstance<void>(
+      {url: `/auth/resend-confirmation`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: resendConfirmationBodyDto
     },
       options);
     }
@@ -1005,6 +1031,8 @@ export type AuthControllerSignUpResult = NonNullable<Awaited<ReturnType<typeof a
 export type AuthControllerSignInResult = NonNullable<Awaited<ReturnType<typeof authControllerSignIn>>>
 export type AuthControllerSignOutResult = NonNullable<Awaited<ReturnType<typeof authControllerSignOut>>>
 export type AuthControllerGetSessionInfoResult = NonNullable<Awaited<ReturnType<typeof authControllerGetSessionInfo>>>
+export type AuthControllerConfirmEmailResult = NonNullable<Awaited<ReturnType<typeof authControllerConfirmEmail>>>
+export type AuthControllerResendConfirmationEmailResult = NonNullable<Awaited<ReturnType<typeof authControllerResendConfirmationEmail>>>
 export type UserControllerGetUserResult = NonNullable<Awaited<ReturnType<typeof userControllerGetUser>>>
 export type UserControllerChangePasswordResult = NonNullable<Awaited<ReturnType<typeof userControllerChangePassword>>>
 export type StatisticsControllerGetStatisticsResult = NonNullable<Awaited<ReturnType<typeof statisticsControllerGetStatistics>>>

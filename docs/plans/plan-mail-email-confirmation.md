@@ -71,12 +71,12 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first (e2e, using the fake mail): register sends exactly one mail and sets no cookie; login before confirmation returns 403 `email-not-verified`; login with a wrong password returns 401; confirm with the token from the mail returns 200 and login then works; reusing the token and an expired token return 400 `invalid-token`; resend returns the same 200 for unknown, unconfirmed and confirmed emails and sends only for the unconfirmed one; resend inside the cooldown sends nothing.
-- [ ] Change `AuthService.signUp` to create the user, issue a token and send the mail; remove the sign-in from register and update `AuthController.signUp` (no cookie, new response DTO).
-- [ ] Add the `email-not-verified` check to `AuthService.signIn`, after the password check.
-- [ ] Add `POST auth/confirm-email` and `POST auth/resend-confirmation` with DTOs (`@IsEmail`, `@IsString`) and Swagger decorators.
-- [ ] Fix existing e2e specs and helpers that register and then use the returned cookie or token (`auth.e2e-spec.ts` and others): they should create verified users directly through Prisma or the confirm flow.
-- [ ] Regenerate the web API client (orval) since the OpenAPI schema changed; check that `apps/web` still builds.
+- [x] Tests first (e2e, using the fake mail): register sends exactly one mail and sets no cookie; login before confirmation returns 403 `email-not-verified`; login with a wrong password returns 401; confirm with the token from the mail returns 200 and login then works; reusing the token and an expired token return 400 `invalid-token`; resend returns the same 200 for unknown, unconfirmed and confirmed emails and sends only for the unconfirmed one; resend inside the cooldown sends nothing.
+- [x] Change `AuthService.signUp` to create the user, issue a token and send the mail; remove the sign-in from register and update `AuthController.signUp` (no cookie, new response DTO).
+- [x] Add the `email-not-verified` check to `AuthService.signIn`, after the password check.
+- [x] Add `POST auth/confirm-email` and `POST auth/resend-confirmation` with DTOs (`@IsEmail`, `@IsString`) and Swagger decorators.
+- [x] Fix existing e2e specs and helpers that register and then use the returned cookie or token (`auth.e2e-spec.ts` and others): they should create verified users directly through Prisma or the confirm flow.
+- [x] Regenerate the web API client (orval) since the OpenAPI schema changed; check that `apps/web` still builds.
 
 **Tests:** The e2e cases above, plus the full existing suites.
 
