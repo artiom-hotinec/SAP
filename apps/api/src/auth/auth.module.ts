@@ -7,6 +7,7 @@ import { CookieService } from './cookie.service.js';
 import { UserModule } from '../user/user.module.js';
 import { PasswordModule } from '../password/password.module.js';
 import type { Env } from '../config/env.validation.js';
+import { EmailVerificationService } from './email-verification.service.js';
 
 @Module({
   imports: [
@@ -24,6 +25,6 @@ import type { Env } from '../config/env.validation.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, CookieService],
+  providers: [AuthService, CookieService, EmailVerificationService],
 })
 export class AuthModule {}

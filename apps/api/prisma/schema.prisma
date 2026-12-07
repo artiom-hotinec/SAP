@@ -70,11 +70,13 @@ model User {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
   resetTokenExpiresAt DateTime?
+  emailVerifiedAt     DateTime?
 
   provider Provider?
   patient  Patient?
 
-  authoredNotes PatientNote[]
+  authoredNotes           PatientNote[]
+  emailVerificationTokens EmailVerificationToken[]
 }
 
 model Facility {
@@ -375,4 +377,19 @@ model SessionEvent {
   session   TherapySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId, kind, at])
+}
+
+model EmailVerificationToken {
+  id String @id @default(uuid())
+
+  tokenHash String @unique
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([userId])
 }
