@@ -16,6 +16,7 @@ import { MailSendError, MailService } from '../mail/mail.service.js';
 import { ConfigService } from '@nestjs/config';
 import { Env } from '../config/env.validation.js';
 import { confirmEmailTemplate } from '../mail/templates/confirm-email.js';
+import { assertValidPassword } from './password-rule.js';
 
 @Injectable()
 export class AuthService {
@@ -51,15 +52,9 @@ export class AuthService {
   }
 
   async signUp(email: string, password: string) {
+    assertValidPassword(password);
+
     const user = await this.userService.findByEmail(email);
-
-    if (password.length < 8) {
-      throw new BadRequestException({ type: 'password-too-short' });
-    }
-
-    if (typeof password !== 'string') {
-      throw new BadRequestException({ type: 'password-not-a-string' });
-    }
 
     if (user) {
       throw new ConflictException({ type: 'email-exists' });
