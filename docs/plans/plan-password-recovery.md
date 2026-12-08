@@ -51,8 +51,8 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first: each template returns `subject`, `text` and `html`; the link is HTML-escaped; the text body contains the link and the 1-hour validity.
-- [ ] Add `src/mail/templates/reset-password.ts` (link, expires in 1 hour, "ignore this mail if you did not ask") and `src/mail/templates/password-changed.ts` (no link, "if this was not you, reset your password again and contact support").
+- [x] Tests first: each template returns `subject`, `text` and `html`; the link is HTML-escaped; the text body contains the link and the 1-hour validity.
+- [x] Add `src/mail/templates/reset-password.ts` (link, expires in 1 hour, "ignore this mail if you did not ask") and `src/mail/templates/password-changed.ts` (no link, "if this was not you, reset your password again and contact support").
 
 **Definition of Done:** Template tests pass.
 
