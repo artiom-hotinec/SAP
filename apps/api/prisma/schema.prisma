@@ -77,6 +77,7 @@ model User {
 
   authoredNotes           PatientNote[]
   emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
 }
 
 model Facility {
@@ -380,6 +381,21 @@ model SessionEvent {
 }
 
 model EmailVerificationToken {
+  id String @id @default(uuid())
+
+  tokenHash String @unique
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
   id String @id @default(uuid())
 
   tokenHash String @unique

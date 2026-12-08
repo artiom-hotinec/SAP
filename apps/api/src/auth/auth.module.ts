@@ -10,6 +10,7 @@ import type { Env } from '../config/env.validation.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { DbModule } from '../db/db.module.js';
 import { MailModule } from '../mail/mail.module.js';
+import { PasswordResetService } from './password-reset.service.js';
 
 @Module({
   imports: [
@@ -29,6 +30,11 @@ import { MailModule } from '../mail/mail.module.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, CookieService, EmailVerificationService],
+  providers: [
+    AuthService,
+    CookieService,
+    EmailVerificationService,
+    PasswordResetService,
+  ],
 })
 export class AuthModule {}

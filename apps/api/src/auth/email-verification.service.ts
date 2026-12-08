@@ -1,20 +1,16 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { DbService } from '../db/db.service.js';
-import { createHash, randomBytes } from 'node:crypto';
+import { generateRawToken, hashToken } from './token.helper.js';
 
-const TOKEN_BYTES = 32;
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 export const RESEND_COOLDOWN_MS = 60_000;
-
-const hashToken = (rawToken: string) =>
-  createHash('sha256').update(rawToken).digest('hex');
 
 @Injectable()
 export class EmailVerificationService {
   constructor(private db: DbService) {}
 
   async issue(userId: string): Promise<string> {
-    const rawToken = randomBytes(TOKEN_BYTES).toString('base64url');
+    const rawToken = generateRawToken();
     const now = new Date();
 
     await this.db.$transaction(async (tx) => {
