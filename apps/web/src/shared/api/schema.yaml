@@ -22,6 +22,10 @@ paths:
       responses:
         "201":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignUpResponseDto"
       tags:
         - Auth
   /auth/login:
@@ -59,6 +63,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GetSessionInfoDto"
+      tags:
+        - Auth
+  /auth/confirm-email:
+    post:
+      operationId: AuthController_confirmEmail
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmEmailBodyDto"
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Auth
+  /auth/resend-confirmation:
+    post:
+      operationId: AuthController_resendConfirmationEmail
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendConfirmationBodyDto"
+      responses:
+        "200":
+          description: ""
       tags:
         - Auth
   /user:
@@ -789,6 +823,14 @@ components:
       required:
         - email
         - password
+    SignUpResponseDto:
+      type: object
+      properties:
+        email:
+          type: string
+          example: test@gmail.com
+      required:
+        - email
     SignInBodyDto:
       type: object
       properties:
@@ -817,6 +859,20 @@ components:
         - email
         - iat
         - exp
+    ConfirmEmailBodyDto:
+      type: object
+      properties:
+        token:
+          type: string
+      required:
+        - token
+    ResendConfirmationBodyDto:
+      type: object
+      properties:
+        email:
+          type: string
+      required:
+        - email
     UserDto:
       type: object
       properties:

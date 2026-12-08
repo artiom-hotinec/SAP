@@ -6,6 +6,7 @@ export const ROUTES = {
   devices: '/devices',
   settings: '/settings',
   signIn: '/sign-in',
+  confirmEmail: '/confirm-email',
   uiKit: '/ui-kit',
 } as const;
 

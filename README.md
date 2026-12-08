@@ -20,6 +20,7 @@ See `apps/web/CLAUDE.md` and `apps/api/CLAUDE.md` for per-app details.
 npm install
 cp .env.example .env
 docker compose up -d db   # PostgreSQL 17 on localhost:5436 (sap/sap/sap by default)
+docker compose up -d mailpit  # dev mail catcher: SMTP on 1025, UI on http://localhost:8025
 npm run dev:api           # API on http://localhost:3003
 npm run dev:web           # Web on http://localhost:3000
 ```

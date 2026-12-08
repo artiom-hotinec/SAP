@@ -7,6 +7,7 @@ import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
 import { PatientMessageDto } from './../src/patient-message/dto.js';
+import { createVerifiedUser } from './helpers/verified-user.js';
 
 // PatientMessageDto as it arrives over HTTP (dates are ISO strings).
 type MessageJson = Omit<PatientMessageDto, 'createdAt'> & {
@@ -74,10 +75,7 @@ describe('Patient messages (e2e)', () => {
 
   const registerAndLogin = async () => {
     const email = `${uniq('user')}@example.com`;
-    await http()
-      .post('/auth/register')
-      .send({ email, password: PASSWORD })
-      .expect(201);
+    await createVerifiedUser(db, email, PASSWORD);
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     created.users.push(user.id);
 

@@ -11,6 +11,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DbService } from './../src/db/db.service.js';
 import type { PatientDto } from './../src/patient/dto/PatientDto.js';
+import { createVerifiedUser } from './helpers/verified-user.js';
 
 // PatientDto as it arrives over HTTP (dates are ISO strings).
 type PatientJson = Omit<PatientDto, 'dob' | 'lastAppointment' | 'createdAt'> & {
@@ -115,10 +116,7 @@ describe('Patients (e2e)', () => {
 
   const registerUser = async () => {
     const email = `${uniq('user')}@example.com`;
-    await http()
-      .post('/auth/register')
-      .send({ email, password: PASSWORD })
-      .expect(201);
+    await createVerifiedUser(db, email, PASSWORD);
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     created.users.push(user.id);
     return { user, email };

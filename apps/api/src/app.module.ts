@@ -19,6 +19,7 @@ import { validateEnv } from './config/env.validation.js';
 import { APP_FILTER } from '@nestjs/core';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.js';
 import { RequestIdMiddleware } from './common/request-context/request-id.middleware.js';
+import { MailModule } from './mail/mail.module.js';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { RequestIdMiddleware } from './common/request-context/request-id.middlew
     PatientMessageModule,
     PatientDocumentModule,
     PatientNoteModule,
+    MailModule,
   ],
   controllers: [AppController],
   providers: [

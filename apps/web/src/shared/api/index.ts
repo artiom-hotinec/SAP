@@ -1,5 +1,7 @@
 export {
+  authControllerConfirmEmail,
   authControllerGetSessionInfo,
+  authControllerResendConfirmationEmail,
   authControllerSignIn,
   authControllerSignOut,
   deviceControllerCreateDevice,
@@ -44,6 +46,7 @@ export type {
   AddDeviceModelItemDto,
   AddFacilityItemDto,
   ChangePasswordBodyDto,
+  ConfirmEmailBodyDto,
   CreatePatientDto,
   DeviceControllerGetAllDevicesParams,
   DeviceDto,
@@ -65,6 +68,7 @@ export type {
   RangeSummaryDto,
   ProviderDto,
   ProvidersControllerGetProvidersParams,
+  ResendConfirmationBodyDto,
   SignInBodyDto,
   StatisticsDto,
   UpdateDeviceItemDto,

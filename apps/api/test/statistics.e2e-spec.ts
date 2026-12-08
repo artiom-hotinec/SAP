@@ -5,6 +5,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
+import { createVerifiedUser } from './helpers/verified-user.js';
 
 /**
  * E2E contract for GET /statistics (requires the `access-token` cookie).
@@ -133,10 +134,7 @@ describe('Statistics (e2e)', () => {
     db = app.get(DbService);
 
     const email = `${uniq('user')}@example.com`;
-    await http()
-      .post('/auth/register')
-      .send({ email, password: PASSWORD })
-      .expect(201);
+    await createVerifiedUser(db, email, PASSWORD);
     const login = await http()
       .post('/auth/login')
       .send({ email, password: PASSWORD })

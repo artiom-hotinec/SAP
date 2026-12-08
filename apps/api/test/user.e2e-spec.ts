@@ -6,6 +6,7 @@ import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
 import type { UserDto } from './../src/user/dto.js';
+import { createVerifiedUser } from './helpers/verified-user.js';
 
 /**
  * E2E contract for the current user endpoints (AuthGuard on the whole controller).
@@ -33,14 +34,11 @@ describe('User (e2e)', () => {
   const createdEmails: string[] = [];
   const http = () => request(app.getHttpServer());
 
-  /** Registers a user, logs in and returns the `access-token` cookie. */
+  /** Creates a verified user, logs in and returns the `access-token` cookie. */
   async function createUser(prefix = 'user') {
     const email = uniqueEmail(prefix);
     createdEmails.push(email);
-    await http()
-      .post('/auth/register')
-      .send({ email, password: PASSWORD })
-      .expect(201);
+    await createVerifiedUser(db, email, PASSWORD);
     const cookie = await login(email, PASSWORD);
     return { email, cookie };
   }

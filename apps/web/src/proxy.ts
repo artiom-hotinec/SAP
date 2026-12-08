@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { AUTH_COOKIE_NAME, ROUTES } from '@/shared/config';
 
-const PUBLIC_PATHS: string[] = [ROUTES.uiKit];
+const PUBLIC_PATHS: string[] = [ROUTES.uiKit, ROUTES.confirmEmail];
 const AUTH_PATHS: string[] = [ROUTES.signIn];
 
 /**

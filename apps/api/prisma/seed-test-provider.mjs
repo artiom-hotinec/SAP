@@ -20,6 +20,15 @@ if (!user)
     `${EMAIL} does not exist; register it first (POST /auth/register)`,
   );
 
+// Registration needs an email confirmation before sign-in; the seed confirms
+// the test user so it can log in without reading the mail.
+if (!user.emailVerifiedAt) {
+  await db.user.update({
+    where: { id: user.id },
+    data: { emailVerifiedAt: new Date() },
+  });
+}
+
 // The provider name is shown in the patients list and on the patient page.
 if (!user.firstName && !user.lastName) {
   await db.user.update({

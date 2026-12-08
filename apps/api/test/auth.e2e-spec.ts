@@ -3,12 +3,20 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { DbService } from './../src/db/db.service.js';
+import { MailService } from './../src/mail/mail.service.js';
+import { FakeMailService } from './helpers/fake-mail.js';
+import { createVerifiedUser } from './helpers/verified-user.js';
 
 /**
  * E2E contract for authentication (written first, TDD).
  *
- * POST /auth/register  { email, password } -> 201 { accessToken }   creates a user
- * POST /auth/login     { email, password } -> 200 { accessToken }   looks up an existing user
+ * POST /auth/register  { email, password } -> 201 { email }         creates an unconfirmed user, signs nobody in
+ * POST /auth/login     { email, password } -> 200 + cookie          signs in a user with a confirmed email
+ *
+ * The confirmation flow itself is covered by email-confirmation.e2e-spec.ts.
+ * Here users that must sign in are confirmed directly in the database, and
+ * the mail is faked.
  *
  * Rules:
  * - password: at least 8 characters (see docs/db-entities.md, UserConsent)
@@ -58,18 +66,29 @@ function expectValidJwt(token: unknown) {
 
 describe('Auth (e2e)', () => {
   let app: INestApplication<App>;
+  let db: DbService;
   const http = () => request(app.getHttpServer());
+
+  const confirm = (email: string) =>
+    db.user.update({
+      where: { email },
+      data: { emailVerifiedAt: new Date() },
+    });
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue(new FakeMailService())
+      .compile();
 
     app = moduleFixture.createNestApplication();
     // Mirrors what main.ts is expected to configure. If you register the pipe
     // in AppModule (APP_PIPE) instead, this line can be removed.
     app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
     await app.init();
+    db = app.get(DbService);
   });
 
   afterAll(async () => {
@@ -77,13 +96,14 @@ describe('Auth (e2e)', () => {
   });
 
   describe('POST /auth/register', () => {
-    it('creates a user and returns a JWT', async () => {
+    it('creates a user and returns its email, not a token', async () => {
+      const email = uniqueEmail();
       const res = await http()
         .post('/auth/register')
-        .send({ email: uniqueEmail(), password: PASSWORD })
+        .send({ email, password: PASSWORD })
         .expect(201);
 
-      expectValidJwt(res.body.accessToken);
+      expect(res.body).toEqual({ email });
     });
 
     it('does not leak the password or hash in the response', async () => {
@@ -97,12 +117,13 @@ describe('Auth (e2e)', () => {
       expect(body.toLowerCase()).not.toContain('hash');
     });
 
-    it('creates a real user: the same credentials can log in afterwards', async () => {
+    it('creates a real user: the same credentials can log in once confirmed', async () => {
       const email = uniqueEmail();
       await http()
         .post('/auth/register')
         .send({ email, password: PASSWORD })
         .expect(201);
+      await confirm(email);
 
       const res = await http()
         .post('/auth/login')
@@ -127,19 +148,20 @@ describe('Auth (e2e)', () => {
 
     it('treats emails that differ only by case as different users', async () => {
       const email = uniqueEmail('case');
-      const first = await http()
+      await http()
         .post('/auth/register')
         .send({ email, password: PASSWORD })
         .expect(201);
-
-      const second = await http()
+      await http()
         .post('/auth/register')
         .send({ email: email.toUpperCase(), password: PASSWORD })
         .expect(201);
 
-      expect(decodeJwt(second.body.accessToken).payload.id).not.toBe(
-        decodeJwt(first.body.accessToken).payload.id,
-      );
+      const first = await db.user.findUniqueOrThrow({ where: { email } });
+      const second = await db.user.findUniqueOrThrow({
+        where: { email: email.toUpperCase() },
+      });
+      expect(second.id).not.toBe(first.id);
     });
 
     it('does not overwrite the password of an existing user', async () => {
@@ -152,6 +174,7 @@ describe('Auth (e2e)', () => {
         .post('/auth/register')
         .send({ email, password: 'AttackerPassw0rd!' })
         .expect(409);
+      await confirm(email);
 
       await http()
         .post('/auth/login')
@@ -202,10 +225,7 @@ describe('Auth (e2e)', () => {
     const email = uniqueEmail('login');
 
     beforeAll(async () => {
-      await http()
-        .post('/auth/register')
-        .send({ email, password: PASSWORD })
-        .expect(201);
+      await createVerifiedUser(db, email, PASSWORD);
     });
 
     it('returns a JWT for valid credentials', async () => {
@@ -230,17 +250,18 @@ describe('Auth (e2e)', () => {
 
     it('issues a token for the same user as registration', async () => {
       const newEmail = uniqueEmail();
-      const registered = await http()
+      await http()
         .post('/auth/register')
         .send({ email: newEmail, password: PASSWORD })
         .expect(201);
+      const registered = await confirm(newEmail);
       const loggedIn = await http()
         .post('/auth/login')
         .send({ email: newEmail, password: PASSWORD })
         .expect(200);
 
       expect(decodeJwt(tokenFromCookie(loggedIn) as string).payload.id).toBe(
-        decodeJwt(registered.body.accessToken).payload.id,
+        registered.id,
       );
     });
 
