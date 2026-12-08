@@ -5,8 +5,8 @@ paths:
       operationId: AppController_getHello
       parameters: []
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
       tags:
         - App
   /auth/register:
@@ -18,14 +18,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SignUpBodyDto'
+              $ref: "#/components/schemas/SignUpBodyDto"
       responses:
-        '201':
-          description: ''
+        "201":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SignUpResponseDto'
+                $ref: "#/components/schemas/SignUpResponseDto"
       tags:
         - Auth
   /auth/login:
@@ -37,10 +37,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SignInBodyDto'
+              $ref: "#/components/schemas/SignInBodyDto"
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
       tags:
         - Auth
   /auth/logout:
@@ -48,8 +48,8 @@ paths:
       operationId: AuthController_signOut
       parameters: []
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
       tags:
         - Auth
   /auth/session:
@@ -57,12 +57,12 @@ paths:
       operationId: AuthController_getSessionInfo
       parameters: []
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GetSessionInfoDto'
+                $ref: "#/components/schemas/GetSessionInfoDto"
       tags:
         - Auth
   /auth/confirm-email:
@@ -74,10 +74,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ConfirmEmailBodyDto'
+              $ref: "#/components/schemas/ConfirmEmailBodyDto"
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
       tags:
         - Auth
   /auth/resend-confirmation:
@@ -89,10 +89,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ResendConfirmationBodyDto'
+              $ref: "#/components/schemas/ResendConfirmationBodyDto"
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
       tags:
         - Auth
   /user:
@@ -101,11 +101,11 @@ paths:
       parameters: []
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDto'
+                $ref: "#/components/schemas/UserDto"
       tags:
         - User
     patch:
@@ -116,10 +116,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ChangePasswordBodyDto'
+              $ref: "#/components/schemas/ChangePasswordBodyDto"
       responses:
-        '204':
-          description: ''
+        "204":
+          description: ""
       tags:
         - User
   /statistics:
@@ -127,12 +127,12 @@ paths:
       operationId: StatisticsController_getStatistics
       parameters: []
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StatisticsDto'
+                $ref: "#/components/schemas/StatisticsDto"
       tags:
         - Statistics
   /facilities:
@@ -149,13 +149,16 @@ paths:
           in: query
           schema:
             type: string
+            enum:
+              - name
+              - dateAdded
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FacilityDto'
+                $ref: "#/components/schemas/FacilityDto"
       tags:
         - Facilities
     post:
@@ -166,14 +169,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AddFacilityItemDto'
+              $ref: "#/components/schemas/AddFacilityItemDto"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FacilityDto'
+                $ref: "#/components/schemas/FacilityDto"
       tags:
         - Facilities
   /facilities/{id}:
@@ -190,14 +193,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateFacilityItemDto'
+              $ref: "#/components/schemas/UpdateFacilityItemDto"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FacilityDto'
+                $ref: "#/components/schemas/FacilityDto"
       tags:
         - Facilities
     delete:
@@ -209,12 +212,12 @@ paths:
           schema:
             type: string
       responses:
-        '201':
-          description: ''
+        "201":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FacilityDto'
+                $ref: "#/components/schemas/FacilityDto"
       tags:
         - Facilities
   /providers:
@@ -230,16 +233,16 @@ paths:
           required: false
           in: query
           schema:
-            $ref: '#/components/schemas/ProviderSortBy'
+            $ref: "#/components/schemas/ProviderSortBy"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/ProviderDto'
+                  $ref: "#/components/schemas/ProviderDto"
       tags:
         - Providers
   /providers/{id}:
@@ -253,11 +256,11 @@ paths:
             type: string
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProviderDto'
+                $ref: "#/components/schemas/ProviderDto"
       tags:
         - Providers
   /device:
@@ -273,16 +276,16 @@ paths:
           required: false
           in: query
           schema:
-            $ref: '#/components/schemas/DeviceSortBy'
+            $ref: "#/components/schemas/DeviceSortBy"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/DeviceDto'
+                  $ref: "#/components/schemas/DeviceDto"
       tags:
         - Device
     post:
@@ -293,14 +296,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AddDeviceItemDto'
+              $ref: "#/components/schemas/AddDeviceItemDto"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DeviceDto'
+                $ref: "#/components/schemas/DeviceDto"
       tags:
         - Device
   /device/{id}:
@@ -317,14 +320,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateDeviceItemDto'
+              $ref: "#/components/schemas/UpdateDeviceItemDto"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DeviceDto'
+                $ref: "#/components/schemas/DeviceDto"
       tags:
         - Device
     delete:
@@ -336,12 +339,12 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DeviceDto'
+                $ref: "#/components/schemas/DeviceDto"
       tags:
         - Device
   /device-model/{gtin}:
@@ -355,11 +358,11 @@ paths:
             type: string
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DeviceModelDto'
+                $ref: "#/components/schemas/DeviceModelDto"
       tags:
         - DeviceModel
   /device-model:
@@ -371,14 +374,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AddDeviceModelItemDto'
+              $ref: "#/components/schemas/AddDeviceModelItemDto"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DeviceModelDto'
+                $ref: "#/components/schemas/DeviceModelDto"
       tags:
         - DeviceModel
   /device-model/{id}:
@@ -395,14 +398,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateDeviceModelItemDto'
+              $ref: "#/components/schemas/UpdateDeviceModelItemDto"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DeviceModelDto'
+                $ref: "#/components/schemas/DeviceModelDto"
       tags:
         - DeviceModel
   /patients:
@@ -418,21 +421,21 @@ paths:
           required: false
           in: query
           schema:
-            $ref: '#/components/schemas/PatientSortBy'
+            $ref: "#/components/schemas/PatientSortBy"
         - name: filterBy
           required: false
           in: query
           schema:
-            $ref: '#/components/schemas/PatientFilterBy'
+            $ref: "#/components/schemas/PatientFilterBy"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/PatientDto'
+                  $ref: "#/components/schemas/PatientDto"
       tags:
         - Patient
     post:
@@ -443,14 +446,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreatePatientDto'
+              $ref: "#/components/schemas/CreatePatientDto"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientDto'
+                $ref: "#/components/schemas/PatientDto"
       tags:
         - Patient
   /patients/{id}:
@@ -464,11 +467,11 @@ paths:
             type: string
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientDto'
+                $ref: "#/components/schemas/PatientDto"
       tags:
         - Patient
     patch:
@@ -484,14 +487,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdatePatientDto'
+              $ref: "#/components/schemas/UpdatePatientDto"
       responses:
         default:
-          description: ''
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientDto'
+                $ref: "#/components/schemas/PatientDto"
       tags:
         - Patient
     delete:
@@ -503,12 +506,12 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientDto'
+                $ref: "#/components/schemas/PatientDto"
       tags:
         - Patient
   /patients/{id}/stats:
@@ -526,15 +529,15 @@ paths:
           schema:
             default: last
             allOf:
-              - $ref: '#/components/schemas/PatientStatsRange'
+              - $ref: "#/components/schemas/PatientStatsRange"
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientStatsDto'
-        '404':
+                $ref: "#/components/schemas/PatientStatsDto"
+        "404":
           description: Unknown patient or other facility
       tags:
         - Patient
@@ -560,15 +563,15 @@ paths:
                   type: string
                   format: binary
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientDto'
-        '400':
+                $ref: "#/components/schemas/PatientDto"
+        "400":
           description: invalid-photo (not JPG/PNG/TIFF, or over 5 MB)
-        '404':
+        "404":
           description: Unknown patient
       tags:
         - Patient
@@ -581,14 +584,14 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             image/jpeg:
               schema:
                 type: string
                 format: binary
-        '404':
+        "404":
           description: Unknown patient or no photo
       tags:
         - Patient
@@ -601,13 +604,13 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientDto'
-        '404':
+                $ref: "#/components/schemas/PatientDto"
+        "404":
           description: Unknown patient or no photo
       tags:
         - Patient
@@ -621,15 +624,15 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/PatientMessageDto'
-        '404':
+                  $ref: "#/components/schemas/PatientMessageDto"
+        "404":
           description: Unknown patient
       tags:
         - PatientMessage
@@ -646,15 +649,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreatePatientMessageDto'
+              $ref: "#/components/schemas/CreatePatientMessageDto"
       responses:
-        '201':
-          description: ''
+        "201":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientMessageDto'
-        '404':
+                $ref: "#/components/schemas/PatientMessageDto"
+        "404":
           description: Unknown patient
       tags:
         - PatientMessage
@@ -668,15 +671,15 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/PatientDocumentDto'
-        '404':
+                  $ref: "#/components/schemas/PatientDocumentDto"
+        "404":
           description: Unknown patient
       tags:
         - PatientDocument
@@ -693,15 +696,15 @@ paths:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/UploadPatientDocumentDto'
+              $ref: "#/components/schemas/UploadPatientDocumentDto"
       responses:
-        '201':
-          description: ''
+        "201":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientDocumentDto'
-        '404':
+                $ref: "#/components/schemas/PatientDocumentDto"
+        "404":
           description: Unknown patient
       tags:
         - PatientDocument
@@ -720,14 +723,14 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/octet-stream:
               schema:
                 type: string
                 format: binary
-        '404':
+        "404":
           description: Unknown patient or document
       tags:
         - PatientDocument
@@ -746,9 +749,9 @@ paths:
           schema:
             type: string
       responses:
-        '204':
-          description: ''
-        '404':
+        "204":
+          description: ""
+        "404":
           description: Unknown patient or document
       tags:
         - PatientDocument
@@ -762,15 +765,15 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/PatientNoteDto'
-        '404':
+                  $ref: "#/components/schemas/PatientNoteDto"
+        "404":
           description: Unknown patient
       tags:
         - PatientNote
@@ -787,22 +790,22 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreatePatientNoteDto'
+              $ref: "#/components/schemas/CreatePatientNoteDto"
       responses:
-        '201':
-          description: ''
+        "201":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientNoteDto'
-        '404':
+                $ref: "#/components/schemas/PatientNoteDto"
+        "404":
           description: Unknown patient
       tags:
         - PatientNote
 info:
   title: SAP
   description: API documentation
-  version: '1.0'
+  version: "1.0"
   contact: {}
 tags: []
 servers: []
@@ -816,7 +819,7 @@ components:
           example: test@gmail.com
         password:
           type: string
-          example: '1234'
+          example: "1234"
       required:
         - email
         - password
@@ -836,7 +839,7 @@ components:
           example: test@gmail.com
         password:
           type: string
-          example: '1234'
+          example: "1234"
       required:
         - email
         - password
@@ -915,10 +918,10 @@ components:
       properties:
         oldPassword:
           type: string
-          example: '1234'
+          example: "1234"
         newPassword:
           type: string
-          example: '4321'
+          example: "4321"
       required:
         - oldPassword
         - newPassword
@@ -1186,7 +1189,7 @@ components:
           example: SAP 2
         gtin:
           type: string
-          example: '00827002005112'
+          example: "00827002005112"
       required:
         - name
     UpdateDeviceModelItemDto:
@@ -1197,7 +1200,7 @@ components:
           example: SAP 2
         gtin:
           type: string
-          example: '00827002005112'
+          example: "00827002005112"
           description: GTIN-14. Cannot be changed once devices use the model.
     PatientSortBy:
       type: string
@@ -1303,7 +1306,7 @@ components:
         sex:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/Sex'
+            - $ref: "#/components/schemas/Sex"
         heightIn:
           type: number
           nullable: true
@@ -1344,13 +1347,13 @@ components:
           nullable: true
           type: object
           allOf:
-            - $ref: '#/components/schemas/PatientClinicalInfoDto'
+            - $ref: "#/components/schemas/PatientClinicalInfoDto"
         device:
           nullable: true
           description: The device assigned to the patient, if any
           type: object
           allOf:
-            - $ref: '#/components/schemas/PatientDeviceDto'
+            - $ref: "#/components/schemas/PatientDeviceDto"
         createdAt:
           type: string
           format: date-time
@@ -1381,8 +1384,8 @@ components:
       type: string
       enum:
         - last
-        - '7'
-        - '30'
+        - "7"
+        - "30"
         - compare
     SeriesPointDto:
       type: object
@@ -1441,35 +1444,35 @@ components:
           description: Downsampled, time-ordered; empty without samples
           type: array
           items:
-            $ref: '#/components/schemas/SeriesPointDto'
+            $ref: "#/components/schemas/SeriesPointDto"
         heartRateSeries:
           type: array
           items:
-            $ref: '#/components/schemas/SeriesPointDto'
+            $ref: "#/components/schemas/SeriesPointDto"
         snoringEvents:
           type: array
           items:
-            $ref: '#/components/schemas/SessionEventDto'
+            $ref: "#/components/schemas/SessionEventDto"
         movementEvents:
           type: array
           items:
-            $ref: '#/components/schemas/SessionEventDto'
+            $ref: "#/components/schemas/SessionEventDto"
         bloodOxygenStatus:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/MetricStatus'
+            - $ref: "#/components/schemas/MetricStatus"
         heartRateStatus:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/MetricStatus'
+            - $ref: "#/components/schemas/MetricStatus"
         snoringStatus:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/MetricStatus'
+            - $ref: "#/components/schemas/MetricStatus"
         movementStatus:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/MetricStatus'
+            - $ref: "#/components/schemas/MetricStatus"
       required:
         - id
         - startedAt
@@ -1556,19 +1559,19 @@ components:
         bloodOxygen:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/MetricStatus'
+            - $ref: "#/components/schemas/MetricStatus"
         heartRate:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/MetricStatus'
+            - $ref: "#/components/schemas/MetricStatus"
         snoring:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/MetricStatus'
+            - $ref: "#/components/schemas/MetricStatus"
         movement:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/MetricStatus'
+            - $ref: "#/components/schemas/MetricStatus"
       required:
         - bloodOxygen
         - heartRate
@@ -1584,11 +1587,11 @@ components:
           description: The sessions that exist (at most `requested`), oldest first
           type: array
           items:
-            $ref: '#/components/schemas/RangeSessionDto'
+            $ref: "#/components/schemas/RangeSessionDto"
         averages:
-          $ref: '#/components/schemas/RangeAveragesDto'
+          $ref: "#/components/schemas/RangeAveragesDto"
         statuses:
-          $ref: '#/components/schemas/RangeStatusesDto'
+          $ref: "#/components/schemas/RangeStatusesDto"
       required:
         - requested
         - sessions
@@ -1617,15 +1620,15 @@ components:
         bloodOxygen:
           description: Percent
           allOf:
-            - $ref: '#/components/schemas/MetricPairDto'
+            - $ref: "#/components/schemas/MetricPairDto"
         heartRate:
           description: BPM
           allOf:
-            - $ref: '#/components/schemas/MetricPairDto'
+            - $ref: "#/components/schemas/MetricPairDto"
         snoringHours:
           description: Hours on both sides (KAM minutes are converted)
           allOf:
-            - $ref: '#/components/schemas/MetricPairDto'
+            - $ref: "#/components/schemas/MetricPairDto"
       required:
         - hasSleepStudy
         - bloodOxygen
@@ -1636,29 +1639,27 @@ components:
       properties:
         range:
           allOf:
-            - $ref: '#/components/schemas/PatientStatsRange'
+            - $ref: "#/components/schemas/PatientStatsRange"
         session:
           nullable: true
-          description: >-
-            range=last: the newest session, or null if the patient has none;
-            null for other ranges
+          description: "range=last: the newest session, or null if the patient has none;
+            null for other ranges"
           type: object
           allOf:
-            - $ref: '#/components/schemas/LastSessionStatsDto'
+            - $ref: "#/components/schemas/LastSessionStatsDto"
         summary:
           nullable: true
           description: Set for range=7 and range=30, otherwise null
           type: object
           allOf:
-            - $ref: '#/components/schemas/RangeSummaryDto'
+            - $ref: "#/components/schemas/RangeSummaryDto"
         comparison:
           nullable: true
-          description: >-
-            range=compare: 7-session KAM averages next to the sleep-study
-            values, otherwise null
+          description: "range=compare: 7-session KAM averages next to the sleep-study
+            values, otherwise null"
           type: object
           allOf:
-            - $ref: '#/components/schemas/ComparisonDto'
+            - $ref: "#/components/schemas/ComparisonDto"
       required:
         - range
         - session
@@ -1670,7 +1671,7 @@ components:
         lastAppointment:
           type: string
           format: date
-          example: '2021-12-11'
+          example: 2021-12-11
         maskFitting:
           type: boolean
         maskFittingDate:
@@ -1723,10 +1724,10 @@ components:
         dob:
           type: string
           format: date
-          example: '1971-02-20'
+          example: 1971-02-20
         sex:
           allOf:
-            - $ref: '#/components/schemas/Sex'
+            - $ref: "#/components/schemas/Sex"
         heightIn:
           type: number
           example: 71
@@ -1747,7 +1748,7 @@ components:
           type: string
         zip:
           type: string
-          example: '80014'
+          example: "80014"
         city:
           type: string
           example: Denver
@@ -1758,9 +1759,9 @@ components:
           type: string
           description: Defaults to the signed-in provider
         clinicalInfo:
-          $ref: '#/components/schemas/CreatePatientClinicalInfoDto'
+          $ref: "#/components/schemas/CreatePatientClinicalInfoDto"
         device:
-          $ref: '#/components/schemas/CreatePatientDeviceDto'
+          $ref: "#/components/schemas/CreatePatientDeviceDto"
       required:
         - firstName
         - lastName
@@ -1777,7 +1778,7 @@ components:
         lastAppointment:
           type: string
           format: date
-          example: '2021-12-11'
+          example: 2021-12-11
         maskFitting:
           type: boolean
         maskFittingDate:
@@ -1814,10 +1815,10 @@ components:
         dob:
           type: string
           format: date
-          example: '1971-02-20'
+          example: 1971-02-20
         sex:
           allOf:
-            - $ref: '#/components/schemas/Sex'
+            - $ref: "#/components/schemas/Sex"
         heightIn:
           type: number
           example: 71
@@ -1838,7 +1839,7 @@ components:
           type: string
         zip:
           type: string
-          example: '80014'
+          example: "80014"
         city:
           type: string
           example: Denver
@@ -1849,15 +1850,14 @@ components:
           type: string
           description: Omitted = keep the current provider
         clinicalInfo:
-          $ref: '#/components/schemas/UpdatePatientClinicalInfoDto'
+          $ref: "#/components/schemas/UpdatePatientClinicalInfoDto"
         device:
           nullable: true
-          description: >-
-            Omitted = unchanged; null = unassign the device; another deviceId =
+          description: Omitted = unchanged; null = unassign the device; another deviceId =
             reassign
           type: object
           allOf:
-            - $ref: '#/components/schemas/CreatePatientDeviceDto'
+            - $ref: "#/components/schemas/CreatePatientDeviceDto"
     PatientMessageDto:
       type: object
       properties:

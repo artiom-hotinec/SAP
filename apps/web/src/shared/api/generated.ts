@@ -580,8 +580,16 @@ export interface CreatePatientNoteDto {
 
 export type FacilitiesControllerGetFacilitiesParams = {
   q?: string;
-  sortBy?: string;
+  sortBy?: FacilitiesControllerGetFacilitiesSortBy;
 };
+
+export type FacilitiesControllerGetFacilitiesSortBy = typeof FacilitiesControllerGetFacilitiesSortBy[keyof typeof FacilitiesControllerGetFacilitiesSortBy];
+
+
+export const FacilitiesControllerGetFacilitiesSortBy = {
+  name: 'name',
+  dateAdded: 'dateAdded',
+} as const;
 
 export type ProvidersControllerGetProvidersParams = {
   q?: string;
