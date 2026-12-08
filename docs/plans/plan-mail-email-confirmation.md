@@ -88,10 +88,10 @@
 **Impacts:** Frontend
 **Tasks:**
 
-- [ ] Add a confirm page under `apps/web/src/app/` (for example `confirm-email?token=...`) that calls `POST /auth/confirm-email` and shows success (link to sign in) or an invalid/expired message with a resend form. Follow FSD in `apps/web/CLAUDE.md` (a `features/auth/confirm-email` slice).
-- [ ] Make the sign-in form show the `email-not-verified` case with a "resend" action.
-- [ ] Allow the new page in `src/proxy.ts` for signed-out users.
-- [ ] Check it in the browser with Mailpit and the `test@gmail.com` rule from `CLAUDE.md` (do not create extra users in the dev DB; use the fake-mail e2e for the register flow).
+- [x] Add a confirm page under `apps/web/src/app/` (for example `confirm-email?token=...`) that calls `POST /auth/confirm-email` and shows success (link to sign in) or an invalid/expired message with a resend form. Follow FSD in `apps/web/CLAUDE.md` (a `features/auth/confirm-email` slice).
+- [x] Make the sign-in form show the `email-not-verified` case with a "resend" action.
+- [x] Allow the new page in `src/proxy.ts` for signed-out users.
+- [x] Check it in the browser with Mailpit and the `test@gmail.com` rule from `CLAUDE.md` (do not create extra users in the dev DB; use the fake-mail e2e for the register flow).
 
 **Definition of Done:** Clicking the link in a Mailpit message confirms the account; an expired link offers a resend.
 
@@ -122,4 +122,4 @@
 1. Should `register` stop signing the user in? It is the safest reading of "block login until confirmed", but it changes the API response that the web client may use later.
 2. Is 24 hours the right lifetime for the confirmation link?
 3. Is a web confirm page (Phase D) wanted in this branch, or should the branch stay API-only for now and have the page as a follow-up?
-4. Should existing users be backfilled as verified (the plan's default), or be asked to confirm on their next login?
+4. ~~Should existing users be backfilled as verified (the plan's default), or be asked to confirm on their next login?~~ **Decided: backfilled as verified.** The migration sets `emailVerifiedAt = now()` for every existing user, so nobody is locked out (decision 6).
