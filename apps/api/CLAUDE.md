@@ -15,7 +15,7 @@ See `AGENTS.md` for NestJS Observe (production telemetry) setup and usage.
 
 ## Structure
 
-- `src/main.ts` — bootstrap: cookie parser, global `ValidationPipe({ whitelist: true })`, `AppLogger` (see "Logging"), Swagger UI at `/api/docs` and the OpenAPI YAML at `/api/docs-yaml`; `src/app.module.ts` — root module (`ConfigModule` global and validated by `validateEnv`, the global `PrismaExceptionFilter` via `APP_FILTER`, `RequestIdMiddleware` on every route via `configure()`, `DbModule`, `AuthModule`, `UserModule`, `StatisticsModule`, `FacilitiesModule`, `ProvidersModule`, `PasswordModule`, `DeviceModule`, `PatientModule`, `StorageModule`, `PatientMessageModule`, `PatientDocumentModule`, `PatientNoteModule`)
+- `src/main.ts` — bootstrap: cookie parser, global `ValidationPipe({ whitelist: true })`, `AppLogger` (see "Logging"), Swagger UI at `/api/docs` and the OpenAPI YAML at `/api/docs-yaml`; `src/app.module.ts` — root module (`ConfigModule` global and validated by `validateEnv`, the global `PrismaExceptionFilter` via `APP_FILTER`, `RequestIdMiddleware` on every route via `configure()`, `DbModule`, `AuthModule`, `UserModule`, `StatisticsModule`, `FacilitiesModule`, `ProvidersModule`, `PasswordModule`, `MailModule`, `DeviceModule`, `PatientModule`, `StorageModule`, `PatientMessageModule`, `PatientDocumentModule`, `PatientNoteModule`)
 - One folder per feature in `src/` (`auth`, `user`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`), each with `*.module.ts`, `*.controller.ts`, `*.service.ts` and `dto.ts`. `src/app.controller.ts` is the starter `GET /` hello route
 - `src/db/` — `DbModule` / `DbService`: a `PrismaClient` (pg adapter) built from `DATABASE_URL`; inject `DbService` to query
 - `src/generated/prisma/` — generated Prisma client (don't edit); `prisma/schema.prisma` is the source of truth for the DB, `prisma/migrations/` holds the migrations
@@ -23,19 +23,22 @@ See `AGENTS.md` for NestJS Observe (production telemetry) setup and usage.
 - `src/config/` — `env.validation.ts`: the `Env` class (`class-validator` + `class-transformer`) and `validateEnv`, passed to `ConfigModule.forRoot({ validate })`. See "Environment"
 - `src/common/filters/` — `PrismaExceptionFilter`, the global filter for Prisma errors. See "Error handling"
 - `src/common/request-context/` — `request-context.ts` (`AsyncLocalStorage` store, `runWithRequestId`, `getRequestId`) and `request-id.middleware.ts` (request ID + access log); `src/common/logger/app.logger.ts` — `AppLogger` and `resolveLogLevels`. See "Logging"
+- `src/mail/` — `MailModule` / `MailService` (nodemailer SMTP) and `templates/` (`confirm-email.ts`). See "Mail"
 - `src/storage/` — `StorageModule` / `StorageService`: files on local disk under `UPLOADS_DIR` (`put` / `get` / `delete` by key); `src/common/` — shared helpers and filters (`filename.helper.ts`, `date.helper.ts`)
 - `src/types/express.d.ts` — typing for `req.session`
-- specs live beside sources as `*.spec.ts`; `test/` — e2e tests (`auth`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`, `prisma-exception`, `request-id`, `access-log`, `app`). They hit the real dev database and run sequentially (`fileParallelism: false`); each spec removes the rows it creates
+- specs live beside sources as `*.spec.ts`; `test/` — e2e tests (`auth`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`, `prisma-exception`, `request-id`, `access-log`, `email-confirmation`, `app`; shared helpers in `test/helpers/`: `fake-mail.ts`, `verified-user.ts`). They hit the real dev database and run sequentially (`fileParallelism: false`); each spec removes the rows it creates
 - `docs/` — design notes; `docs/db-entities.md` holds the DB entities derived from the Figma file (planning notes, `prisma/schema.prisma` is what actually exists)
 
 ## Endpoints
 
-All routes except `POST /auth/register` and `POST /auth/login` use `AuthGuard` (401 without a valid `access-token` cookie).
+All routes except `POST /auth/register`, `POST /auth/login`, `POST /auth/confirm-email` and `POST /auth/resend-confirmation` use `AuthGuard` (401 without a valid `access-token` cookie).
 
 | Route                                                 | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST /auth/register`                                 | Create a user, set the cookie, return `{ accessToken }` (201)                                                                                                                                                                                                                                                                                                                                                                                                |
-| `POST /auth/login`                                    | Sign in; sets the httpOnly `access-token` cookie (200)                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `POST /auth/register`                                 | Create an unconfirmed user, mail a confirmation link, return `{ email }` (201); no cookie, no sign-in; 409 if the email exists                                                                                                                                                                                                                                                                                                                               |
+| `POST /auth/login`                                    | Sign in; sets the httpOnly `access-token` cookie (200); 401 bad credentials, 403 `email-not-verified` (correct password, unconfirmed email)                                                                                                                                                                                                                                                                                                                  |
+| `POST /auth/confirm-email`                            | Confirm the email with the `token` from the mail (200, empty body); unknown, expired or used token → 400 `invalid-token`                                                                                                                                                                                                                                                                                                                                     |
+| `POST /auth/resend-confirmation`                      | Mail a new link to an unconfirmed user (200, empty body, the same for every address; 60 s cooldown)                                                                                                                                                                                                                                                                                                                                                          |
 | `POST /auth/logout`                                   | Clears the cookie                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `GET /auth/session`                                   | Session info from the token (`GetSessionInfoDto`)                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `GET /user`                                           | Current user (`UserDto`)                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -102,6 +105,14 @@ Known gaps:
 
 `AuthService` issues a JWT (`@nestjs/jwt`, expires in 1 day); `CookieService` stores it in the httpOnly `access-token` cookie (24 h). `AuthGuard` verifies the cookie and puts the payload on `req.session`; read it in controllers with the `@SessionInfo()` decorator. Passwords are salted and hashed with PBKDF2 (`PasswordService`).
 
+**Email confirmation.** A user cannot sign in until the email is confirmed (`User.emailVerifiedAt`).
+
+- `register` creates the user with `emailVerifiedAt = null`, issues a token and mails `${WEB_URL}/confirm-email?token=...`. It returns `201 { email }` and sets no cookie. If the mail cannot be sent (`MailSendError`) the failure is logged and swallowed: the user exists and can ask for a new link.
+- `EmailVerificationService` (`src/auth/email-verification.service.ts`): `issue(userId)` makes 32 random bytes (base64url), stores only the SHA-256 hex hash in `EmailVerificationToken`, valid 24 h, and retires the user's earlier unused tokens. `consume(rawToken)` claims the token with a conditional `updateMany` inside a transaction (so it works once, even for parallel requests) and sets `emailVerifiedAt`; an unknown, expired or used token is always 400 `{ type: 'invalid-token' }`. `lastIssuedAt(userId)` feeds the resend cooldown.
+- `login` checks the password first, then returns 403 `{ type: 'email-not-verified' }` for an unconfirmed email, so a wrong password is still 401.
+- `resend-confirmation` always answers 200 with an empty body. It sends only for an existing unconfirmed user whose latest token is older than `RESEND_COOLDOWN_MS` (60 s). Emails are case-sensitive, as everywhere. Known limitation: the cooldown counts from the last token's `createdAt`, so if the `register` mail failed, a resend in the first minute sends nothing.
+- Users that existed before this feature were confirmed by the migration. Facility admins created by `POST /facilities` have `emailVerifiedAt = null` and no usable password, so they cannot sign in anyway (no invite flow yet). `prisma/seed-test-provider.mjs` confirms `test@gmail.com`.
+
 The signing secret is `JWT_SECRET`, read through `ConfigService` in both places: `JwtModule.registerAsync` in `AuthModule` signs with it and `AuthGuard` verifies with it. It is required (see "Environment"), so the API does not start without it. Tokens signed with an older secret are rejected, so users have to sign in again after the secret changes.
 
 ## Environment
@@ -110,13 +121,19 @@ The signing secret is `JWT_SECRET`, read through `ConfigService` in both places:
 
 The environment is validated once at startup by `validateEnv` (`src/config/env.validation.ts`). If something is wrong, the API does not start and one error lists every bad variable, for example `Invalid environment configuration: - JWT_SECRET: JWT_SECRET should not be empty, JWT_SECRET must be a string`.
 
-| Variable       | Required | Default   | Used by                                                               |
-| -------------- | -------- | --------- | --------------------------------------------------------------------- |
-| `DATABASE_URL` | yes      |           | `DbService` (PostgreSQL; local DB via `docker compose up -d db`)      |
-| `JWT_SECRET`   | yes      |           | `AuthModule` (signing) and `AuthGuard` (verifying)                    |
-| `PORT`         | no       | `3003`    | `main.ts`; must be an integer from 1 to 65535, a string is converted  |
-| `UPLOADS_DIR`  | no       | `uploads` | `StorageService` (relative to the working directory; read at startup) |
-| `LOG_LEVEL`    | no       | `log`     | `main.ts`; one of `error`, `warn`, `log`, `debug`, `verbose`          |
+| Variable                     | Required | Default                    | Used by                                                                        |
+| ---------------------------- | -------- | -------------------------- | ------------------------------------------------------------------------------ |
+| `DATABASE_URL`               | yes      |                            | `DbService` (PostgreSQL; local DB via `docker compose up -d db`)               |
+| `JWT_SECRET`                 | yes      |                            | `AuthModule` (signing) and `AuthGuard` (verifying)                             |
+| `PORT`                       | no       | `3003`                     | `main.ts`; must be an integer from 1 to 65535, a string is converted           |
+| `UPLOADS_DIR`                | no       | `uploads`                  | `StorageService` (relative to the working directory; read at startup)          |
+| `LOG_LEVEL`                  | no       | `log`                      | `main.ts`; one of `error`, `warn`, `log`, `debug`, `verbose`                   |
+| `MAIL_HOST`                  | no       | `localhost`                | `MailModule` SMTP host (Mailpit in dev)                                        |
+| `MAIL_PORT`                  | no       | `1025`                     | SMTP port, 1-65535; must match `MAIL_SMTP_PORT` in dev                         |
+| `MAIL_SECURE`                | no       | `false`                    | `true` for implicit TLS (usually port 465); only `true` / `false` are accepted |
+| `MAIL_USER`, `MAIL_PASSWORD` | no       |                            | SMTP auth, used only when both are set                                         |
+| `MAIL_FROM`                  | no       | `SAP <no-reply@sap.local>` | `From` header of every mail                                                    |
+| `WEB_URL`                    | no       | `http://localhost:3000`    | Base URL of `apps/web`, used for the link in the confirmation mail             |
 
 Read variables through `ConfigService<Env, true>` and pass `{ infer: true }`, for example `config.get('PORT', { infer: true })`; that gives a typed value without `undefined`. Don't read `process.env` in app code. To add a variable, add it to the `Env` class with its validators and a default if it is optional.
 
@@ -145,6 +162,15 @@ Every request gets an ID, and every log line written while handling it carries t
 - **Access log.** The middleware writes one line per request when the response finishes (`res.on('finish')`), not an interceptor, because guards run before interceptors and an interceptor would miss the 401/403 from `AuthGuard` and unknown routes. Context `HTTP`: `GET /patients/:patientId/notes 200 12ms` plus the fields `method`, `route`, `status`, `durationMs` and `userId` (only when `req.session` is set), and `requestId` from `AppLogger`. Level by status: 2xx/3xx `log`, 4xx `warn`, 5xx `error`. `/api/docs*` is skipped.
 - **Never logged.** Request or response bodies, cookies, the `authorization` header, query strings (`GET /patients?q=` carries patient names), raw URLs and ids in paths, and anything from the session except its `id`. A route that matched nothing is logged as `unmatched`, never by its URL. Keep this allow-list when adding fields to the access log.
 - **Tests.** Unit: `request-id.middleware.spec.ts`, `access-log.spec.ts`, `app.logger.spec.ts`; e2e: `test/request-id.e2e-spec.ts`, `test/access-log.e2e-spec.ts`. Specs that build the app from `AppModule` get the middleware, but not `AppLogger`, which `main.ts` installs.
+
+## Mail
+
+`MailModule` (`src/mail/`) exports `MailService.send({ to, subject, text?, html? })`. It sends through a nodemailer SMTP transport that is injected with the `MAIL_TRANSPORT` token and built from the `MAIL_*` variables (see "Environment"): timeouts of 5 s (connect, greeting) and 10 s (socket), and `auth` only when both `MAIL_USER` and `MAIL_PASSWORD` are set. A failed send is logged with the SMTP code only and thrown as `MailSendError`; the caller decides what to do (`register` swallows it).
+
+- **Dev.** Mailpit catches everything: `docker compose up -d mailpit`, SMTP on `MAIL_SMTP_PORT` (1025), web UI at <http://localhost:8025>. Nothing leaves the machine, so a mail to a real address (even a Gmail one) shows up only in Mailpit. Only the newest confirmation link of a user works.
+- **Templates.** `src/mail/templates/` has functions returning `{ subject, text, html }`; `confirmEmailTemplate(link)` escapes the link in the HTML part.
+- **Never logged.** The token, the address, the subject and the body. Log through `new Logger(MailService.name)`; `AppLogger` adds the request ID.
+- **Tests.** Unit: `mail.service.spec.ts` stubs the transport. E2E: override `MailService` with `FakeMailService` (`test/helpers/fake-mail.ts`: `sent`, `lastTo(address)`, `failNext()`, `clear()`) so no mail is sent. A spec that only needs a signed-in user creates it with `createVerifiedUser(db, email, password)` (`test/helpers/verified-user.ts`) instead of `POST /auth/register`, which no longer signs in.
 
 ## OpenAPI and the web client
 

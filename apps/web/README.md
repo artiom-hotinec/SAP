@@ -24,9 +24,10 @@ npm run dev:web   # frontend on http://localhost:3000
 | `/patients`       | same as `/`; patients list (search, sort, filter; rows link to details)         |
 | `/patients/[id]`  | same as `/`; patient details (edit, delete, photo, documents, messages, notes)  |
 | `/sign-in`        | guests only; with the cookie → `/`                                              |
+| `/confirm-email`  | public; confirms the email from the link in the mail (`?token=`)                |
 | `/ui-kit`         | public demo of the UI kit components in `src/shared/ui`                         |
 
-The authenticated routes live in the `src/app/(main)` route group and share a layout with the sidebar (`src/widgets/sidebar`). `/sign-in` and `/ui-kit` have no sidebar.
+The authenticated routes live in the `src/app/(main)` route group and share a layout with the sidebar (`src/widgets/sidebar`). `/sign-in`, `/confirm-email` and `/ui-kit` have no sidebar.
 
 Redirects are done by `src/proxy.ts`, which only checks that the cookie exists. The API validates the token.
 
@@ -46,9 +47,9 @@ npm run api:generate -w web   # regenerate generated.ts
 ```
 src/
   app/        Next routes (thin re-exports), layout, providers
-  views/      FSD pages layer: dashboard, patients, facilities, patient-details, providers, provider-details, devices, settings, sign-in, ui-kit
+  views/      FSD pages layer: dashboard, patients, facilities, patient-details, providers, provider-details, devices, settings, sign-in, confirm-email, ui-kit
   widgets/    sidebar
-  features/   auth/sign-in, auth/sign-out, device/delete, device/upsert, device-model/create, facility/delete, facility/upsert, patient/add-note, patient/delete, patient/delete-document, patient/photo, patient/send-message, patient/upload-document, patient/upsert, user/change-password
+  features/   auth/confirm-email, auth/sign-in, auth/sign-out, device/delete, device/upsert, device-model/create, facility/delete, facility/upsert, patient/add-note, patient/delete, patient/delete-document, patient/photo, patient/send-message, patient/upload-document, patient/upsert, user/change-password
   entities/   session, statistics, user, facility, provider, device, device-model, patient, patient-stats, patient-message, patient-document, patient-note
   shared/     api, config (ROUTES, cookie name, US_STATES), lib (formatDate, formatDateUtc, formatDateTime, isValidGtin14, useDebouncedValue), ui (UI kit)
   proxy.ts    auth redirects

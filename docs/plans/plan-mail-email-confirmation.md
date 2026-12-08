@@ -101,9 +101,9 @@
 **Impacts:** Docs
 **Tasks:**
 
-- [ ] Update `apps/api/CLAUDE.md`: a "Mail" section (vars, Mailpit, fake in e2e, never log token or address) and the registration/login flow; update "Structure" for `src/mail/`.
-- [ ] Update the root `CLAUDE.md` commands (`docker compose up -d mailpit`) and `.env.example` notes; update `apps/web/CLAUDE.md` if the new slice needs it.
-- [ ] Tick item 3 in `docs/notes/backend-improvements.md`.
+- [x] Update `apps/api/CLAUDE.md`: a "Mail" section (vars, Mailpit, fake in e2e, never log token or address) and the registration/login flow; update "Structure" for `src/mail/`.
+- [x] Update the root `CLAUDE.md` commands (`docker compose up -d mailpit`) and `.env.example` notes; update `apps/web/CLAUDE.md` if the new slice needs it.
+- [x] Tick item 3 in `docs/notes/backend-improvements.md`.
 - [ ] Run `npm run test:api`, `npm run test:e2e:api`, `npm run lint` and `npm run build`.
 
 **Definition of Done:** All checks pass and the docs match the code.
