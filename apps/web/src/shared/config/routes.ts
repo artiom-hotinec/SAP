@@ -7,6 +7,8 @@ export const ROUTES = {
   settings: '/settings',
   signIn: '/sign-in',
   confirmEmail: '/confirm-email',
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
   uiKit: '/ui-kit',
 } as const;
 

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
+import { ROUTES } from '@/shared/config';
 import { validateEmail } from '@/shared/lib';
 import { UiButton } from '@/shared/ui/ui-button';
 import { UiInput } from '@/shared/ui/ui-input';
@@ -90,8 +91,8 @@ export function SignInForm({ children }: SignInFormProps) {
           })}
         />
       </div>
-      <UiLink href="#" className="mt-6 self-end">
-        Forgot Password
+      <UiLink href={ROUTES.forgotPassword} className="mt-6 self-end">
+        Forgot password?
       </UiLink>
       <div className="mt-10">{children}</div>
       <div className="mt-auto flex flex-col gap-3">

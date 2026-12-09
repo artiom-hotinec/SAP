@@ -2,8 +2,12 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { AUTH_COOKIE_NAME, ROUTES } from '@/shared/config';
 
-const PUBLIC_PATHS: string[] = [ROUTES.uiKit, ROUTES.confirmEmail];
-const AUTH_PATHS: string[] = [ROUTES.signIn];
+const PUBLIC_PATHS: string[] = [
+  ROUTES.uiKit,
+  ROUTES.confirmEmail,
+  ROUTES.resetPassword,
+];
+const AUTH_PATHS: string[] = [ROUTES.signIn, ROUTES.forgotPassword];
 
 /**
  * Optimistic auth redirects. Only checks that the auth cookie exists; the API

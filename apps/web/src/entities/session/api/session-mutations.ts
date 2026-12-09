@@ -2,6 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import type { UseMutationOptions } from '@tanstack/react-query';
 import {
   authControllerConfirmEmail,
+  authControllerRequestPasswordReset,
+  authControllerResetPassword,
   authControllerResendConfirmationEmail,
   authControllerSignIn,
   authControllerSignOut,
@@ -9,7 +11,9 @@ import {
 import type {
   ConfirmEmailBodyDto,
   ErrorType,
+  ForgotPasswordBodyDto,
   ResendConfirmationBodyDto,
+  ResetPasswordBodyDto,
   SignInBodyDto,
 } from '@/shared/api';
 
@@ -50,5 +54,27 @@ export function useResendConfirmationMutation(
     ...options,
     mutationFn: (body: ResendConfirmationBodyDto) =>
       authControllerResendConfirmationEmail(body),
+  });
+}
+
+/** `POST /auth/forgot-password`: always 200, whether or not a mail was sent. */
+export function useForgotPasswordMutation(
+  options?: MutationOptions<ForgotPasswordBodyDto>,
+) {
+  return useMutation({
+    ...options,
+    mutationFn: (body: ForgotPasswordBodyDto) =>
+      authControllerRequestPasswordReset(body),
+  });
+}
+
+/** `POST /auth/reset-password`: 400 `{ type: 'invalid-token' }` for an unknown, used or expired token. */
+export function useResetPasswordMutation(
+  options?: MutationOptions<ResetPasswordBodyDto>,
+) {
+  return useMutation({
+    ...options,
+    mutationFn: (body: ResetPasswordBodyDto) =>
+      authControllerResetPassword(body),
   });
 }
