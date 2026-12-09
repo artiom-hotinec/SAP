@@ -62,11 +62,11 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first (e2e, fake mail): forgot for a known user sends exactly one mail with a working link and returns 200; forgot for an unknown email returns the identical 200 and sends nothing; a second forgot inside the cooldown sends nothing; reset with the token from the mail returns 200, the old password stops working and the new one signs in; reusing the token, an expired token and a garbage token return 400 `invalid-token`; a short password returns 400 `password-too-short` and does **not** burn the token; a newer token invalidates the older one; reset on an unconfirmed user sets `emailVerifiedAt` and login then works; a "password changed" mail is sent after reset; neither mail body nor logs contain anything but the link token.
-- [ ] Add `AuthService.requestPasswordReset(email)` and `AuthService.resetPassword(token, password)` (validate the password first, then consume the token and update the user in one transaction; send the notice mail afterwards).
-- [ ] Add `POST auth/forgot-password` and `POST auth/reset-password` with DTOs (`@IsEmail`, `@IsString`) and Swagger decorators; both `@HttpCode(200)`.
-- [ ] Check the global `PrismaExceptionFilter` and request logging do not print the body of these routes (the access log should hold method, path and status only; the token is in the body, not the URL, for the API calls).
-- [ ] Regenerate the web API client (orval) from the running API; check that `apps/web` still builds.
+- [x] Tests first (e2e, fake mail): forgot for a known user sends exactly one mail with a working link and returns 200; forgot for an unknown email returns the identical 200 and sends nothing; a second forgot inside the cooldown sends nothing; reset with the token from the mail returns 200, the old password stops working and the new one signs in; reusing the token, an expired token and a garbage token return 400 `invalid-token`; a short password returns 400 `password-too-short` and does **not** burn the token; a newer token invalidates the older one; reset on an unconfirmed user sets `emailVerifiedAt` and login then works; a "password changed" mail is sent after reset; neither mail body nor logs contain anything but the link token.
+- [x] Add `AuthService.requestPasswordReset(email)` and `AuthService.resetPassword(token, password)` (validate the password first, then consume the token and update the user in one transaction; send the notice mail afterwards).
+- [x] Add `POST auth/forgot-password` and `POST auth/reset-password` with DTOs (`@IsEmail`, `@IsString`) and Swagger decorators; both `@HttpCode(200)`.
+- [x] Check the global `PrismaExceptionFilter` and request logging do not print the body of these routes (the access log should hold method, path and status only; the token is in the body, not the URL, for the API calls).
+- [x] Regenerate the web API client (orval) from the running API; check that `apps/web` still builds.
 
 **Tests:** The e2e cases above plus the full existing suites.
 
@@ -78,12 +78,12 @@
 **Impacts:** Frontend
 **Tasks:**
 
-- [ ] Add `ROUTES.forgotPassword` and `ROUTES.resetPassword` in `shared/config`; add both pages under `apps/web/src/app/`.
-- [ ] Add `features/auth/forgot-password` (email form; always shows the same "if an account exists, we sent a link" message) and `features/auth/reset-password` (new password and confirm fields, client-side min 8 check, shows an invalid/expired message with a link back to the forgot form, success state with a link to sign in). Follow FSD in `apps/web/CLAUDE.md`; reuse the existing UI-kit inputs and button from `shared/ui`.
-- [ ] Add a "Forgot password?" link to the sign-in form.
-- [ ] `src/proxy.ts`: `forgotPassword` is signed-out only (`AUTH_PATHS`); `resetPassword` is in `PUBLIC_PATHS` since the link may be opened with any cookie state.
-- [ ] Remove the token from the address bar after reading it; confirm the referrer policy.
-- [ ] Check it in the browser with Mailpit, signing in as `test@gmail.com` / `1234` per `CLAUDE.md`. Do not create extra users. To exercise a real reset without a new user, reset `test@gmail.com` to the same `1234` through the flow (the password stays the same), and use the fake-mail e2e for everything else.
+- [x] Add `ROUTES.forgotPassword` and `ROUTES.resetPassword` in `shared/config`; add both pages under `apps/web/src/app/`.
+- [x] Add `features/auth/forgot-password` (email form; always shows the same "if an account exists, we sent a link" message) and `features/auth/reset-password` (new password and confirm fields, client-side min 8 check, shows an invalid/expired message with a link back to the forgot form, success state with a link to sign in). Follow FSD in `apps/web/CLAUDE.md`; reuse the existing UI-kit inputs and button from `shared/ui`.
+- [x] Add a "Forgot password?" link to the sign-in form.
+- [x] `src/proxy.ts`: `forgotPassword` is signed-out only (`AUTH_PATHS`); `resetPassword` is in `PUBLIC_PATHS` since the link may be opened with any cookie state.
+- [x] Remove the token from the address bar after reading it; confirm the referrer policy.
+- [x] Check it in the browser with Mailpit, signing in as `test@gmail.com` / `1234` per `CLAUDE.md`. Do not create extra users. To exercise a real reset without a new user, reset `test@gmail.com` through the flow to a temporary password of 8+ characters (`1234` is below the new minimum), then change it back to `1234` with `PATCH /user`, and use the fake-mail e2e for everything else.
 
 **Definition of Done:** Clicking the link in a Mailpit message lets the user set a password and sign in; an expired or reused link shows the invalid message.
 
