@@ -14,8 +14,10 @@ import { CookieService } from './cookie.service.js';
 import { AuthService } from './auth.service.js';
 import {
   ConfirmEmailBodyDto,
+  ForgotPasswordBodyDto,
   GetSessionInfoDto,
   ResendConfirmationBodyDto,
+  ResetPasswordBodyDto,
   SignInBodyDto,
   SignUpBodyDto,
   SignUpResponseDto,
@@ -80,5 +82,19 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   resendConfirmationEmail(@Body() body: ResendConfirmationBodyDto) {
     return this.authService.resendConfirmationEmail(body.email);
+  }
+
+  @Post('forgot-password')
+  @ApiOkResponse()
+  @HttpCode(HttpStatus.OK)
+  requestPasswordReset(@Body() body: ForgotPasswordBodyDto) {
+    return this.authService.requestPasswordReset(body.email);
+  }
+
+  @Post('reset-password')
+  @ApiOkResponse()
+  @HttpCode(HttpStatus.OK)
+  resetPassword(@Body() body: ResetPasswordBodyDto) {
+    return this.authService.resetPassword(body.token, body.password);
   }
 }

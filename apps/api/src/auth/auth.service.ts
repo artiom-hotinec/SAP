@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -17,29 +18,37 @@ import { ConfigService } from '@nestjs/config';
 import { Env } from '../config/env.validation.js';
 import { confirmEmailTemplate } from '../mail/templates/confirm-email.js';
 import { assertValidPassword } from './password-rule.js';
+import { PasswordResetService } from './password-reset.service.js';
+import { resetPasswordTemplate } from '../mail/templates/reset-password.js';
+import { DbService } from '../db/db.service.js';
+import { passwordChangedTemplate } from '../mail/templates/password-changed.js';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
+    private db: DbService,
     private userService: UserService,
     private passwordService: PasswordService,
     private jwtService: JwtService,
     private configService: ConfigService<Env, true>,
     private emailVerificationService: EmailVerificationService,
     private mailService: MailService,
+    private passwordResetService: PasswordResetService,
   ) {}
 
-  private buildConfirmationLink(token: string) {
+  private buildWebLink(path: string, token: string) {
     const base = this.configService
       .get('WEB_URL', { infer: true })
       .replace(/\/+$/, '');
-    return `${base}/confirm-email?token=${token}`;
+    return `${base}/${path}?token=${token}`;
   }
 
   private async sendConfirmationEmail(user: { id: string; email: string }) {
     const rawToken = await this.emailVerificationService.issue(user.id);
 
-    const verificationUrl = this.buildConfirmationLink(rawToken);
+    const verificationUrl = this.buildWebLink('confirm-email', rawToken);
 
     try {
       await this.mailService.send({
@@ -48,6 +57,24 @@ export class AuthService {
       });
     } catch (error) {
       if (!(error instanceof MailSendError)) throw error;
+    }
+  }
+
+  private async sendResetMail(to: string, rawToken: string) {
+    try {
+      const resetUrl = this.buildWebLink('reset-password', rawToken);
+      await this.mailService.send({ to, ...resetPasswordTemplate(resetUrl) });
+    } catch {
+      // Never log the error, address or token.
+      this.logger.warn('password reset mail failed');
+    }
+  }
+
+  private async sendPasswordChangedMail(to: string) {
+    try {
+      await this.mailService.send({ to, ...passwordChangedTemplate() });
+    } catch {
+      this.logger.warn('password changed mail failed');
     }
   }
 
@@ -119,5 +146,50 @@ export class AuthService {
     }
 
     await this.sendConfirmationEmail(user);
+  }
+
+  async requestPasswordReset(email: string) {
+    const user = await this.userService.findByEmail(email);
+
+    if (!user) return;
+
+    const lastIssuedAt = await this.passwordResetService.lastIssuedAt(user.id);
+
+    if (
+      lastIssuedAt &&
+      Date.now() - lastIssuedAt.getTime() < RESEND_COOLDOWN_MS
+    ) {
+      return;
+    }
+
+    const rawToken = await this.passwordResetService.issue(user.id);
+
+    // Not awaited: the response must not reveal whether the address exists.
+    void this.sendResetMail(user.email, rawToken);
+  }
+
+  async resetPassword(token: string, password: string) {
+    assertValidPassword(password);
+
+    const salt = this.passwordService.getSalt();
+    const hash = this.passwordService.getHash(password, salt);
+
+    const email = await this.db.$transaction(async (tx) => {
+      const userId = await this.passwordResetService.consume(token, tx);
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: { salt, passwordHash: hash },
+        select: { email: true },
+      });
+      // Receiving the mail proves control of the address.
+      await tx.user.updateMany({
+        where: { id: userId, emailVerifiedAt: null },
+        data: { emailVerifiedAt: new Date() },
+      });
+
+      return user.email;
+    });
+
+    await this.sendPasswordChangedMail(email);
   }
 }

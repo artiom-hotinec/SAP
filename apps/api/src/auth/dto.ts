@@ -61,3 +61,20 @@ export class ResendConfirmationBodyDto {
   @IsNotEmpty()
   email: string;
 }
+
+export class ForgotPasswordBodyDto {
+  @ApiProperty({ example: 'test@gmail.com' })
+  @IsEmail()
+  email: string;
+}
+
+export class ResetPasswordBodyDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  token: string;
+
+  @ApiProperty({ minLength: 8, example: 'N3w-passw0rd' })
+  @IsString()
+  password: string;
+}

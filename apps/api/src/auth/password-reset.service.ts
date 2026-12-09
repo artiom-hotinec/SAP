@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { DbService } from '../db/db.service.js';
 import { generateRawToken, hashToken } from './token.helper.js';
+import { Prisma } from '../generated/prisma/client.js';
 
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 
@@ -30,31 +31,38 @@ export class PasswordResetService {
     return rawToken;
   }
 
-  async consume(rawToken: string): Promise<string> {
+  consume(rawToken: string, tx?: Prisma.TransactionClient): Promise<string> {
+    return tx
+      ? this.claim(rawToken, tx)
+      : this.db.$transaction((inner) => this.claim(rawToken, inner));
+  }
+
+  private async claim(
+    rawToken: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<string> {
     const tokenHash = hashToken(rawToken);
     const now = new Date();
 
-    return this.db.$transaction(async (tx) => {
-      const claimed = await tx.passwordResetToken.updateMany({
-        where: { tokenHash, usedAt: null, expiresAt: { gt: now } },
-        data: { usedAt: now },
-      });
-
-      if (claimed.count !== 1) {
-        throw new BadRequestException({ type: 'invalid-token' });
-      }
-
-      const token = await tx.passwordResetToken.findUnique({
-        where: { tokenHash },
-        select: { userId: true },
-      });
-
-      if (!token) {
-        throw new BadRequestException({ type: 'invalid-token' });
-      }
-
-      return token.userId;
+    const claimed = await tx.passwordResetToken.updateMany({
+      where: { tokenHash, usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
     });
+
+    if (claimed.count !== 1) {
+      throw new BadRequestException({ type: 'invalid-token' });
+    }
+
+    const token = await tx.passwordResetToken.findUnique({
+      where: { tokenHash },
+      select: { userId: true },
+    });
+
+    if (!token) {
+      throw new BadRequestException({ type: 'invalid-token' });
+    }
+
+    return token.userId;
   }
 
   async lastIssuedAt(userId: string) {
