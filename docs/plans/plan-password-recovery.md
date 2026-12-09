@@ -93,10 +93,10 @@
 **Impacts:** Docs
 **Tasks:**
 
-- [ ] Update `apps/api/CLAUDE.md`: the two routes in "Endpoints" (and the public-route sentence), a "Password recovery" paragraph (1 h lifetime, hash only, cooldown, notice mail, no session revocation until item 8), `src/auth/` additions, e2e spec name; and say in "Facility admin" that `resetToken` is still unused and separate.
-- [ ] Update `apps/web/CLAUDE.md` for the new slices and routes if it lists them; update `docs/db-entities.md` if it lists `User`/token tables.
-- [ ] Tick item 4 in `docs/notes/backend-improvements.md` ("Done", link to this plan).
-- [ ] Run `npm run test:api`, `npm run test:e2e:api`, `npm run lint` and `npm run build`.
+- [x] Update `apps/api/CLAUDE.md`: the two routes in "Endpoints" (and the public-route sentence), a "Password recovery" paragraph (1 h lifetime, hash only, cooldown, notice mail, no session revocation until item 8), `src/auth/` additions, e2e spec name; and say in "Facility admin" that `resetToken` is still unused and separate.
+- [x] Update `apps/web/CLAUDE.md` for the new slices and routes if it lists them; update `docs/db-entities.md` if it lists `User`/token tables.
+- [x] Tick item 4 in `docs/notes/backend-improvements.md` ("Done", link to this plan).
+- [x] Run `npm run test:api`, `npm run test:e2e:api`, `npm run lint` and `npm run build`.
 
 **Definition of Done:** All checks pass and the docs match the code.
 
