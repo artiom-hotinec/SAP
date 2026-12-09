@@ -36,6 +36,16 @@ export interface ResendConfirmationBodyDto {
   email: string;
 }
 
+export interface ForgotPasswordBodyDto {
+  email: string;
+}
+
+export interface ResetPasswordBodyDto {
+  token: string;
+  /** @minLength 8 */
+  password: string;
+}
+
 export type UserDtoUnitsPreference = typeof UserDtoUnitsPreference[keyof typeof UserDtoUnitsPreference];
 
 
@@ -580,16 +590,8 @@ export interface CreatePatientNoteDto {
 
 export type FacilitiesControllerGetFacilitiesParams = {
   q?: string;
-  sortBy?: FacilitiesControllerGetFacilitiesSortBy;
+  sortBy?: string;
 };
-
-export type FacilitiesControllerGetFacilitiesSortBy = typeof FacilitiesControllerGetFacilitiesSortBy[keyof typeof FacilitiesControllerGetFacilitiesSortBy];
-
-
-export const FacilitiesControllerGetFacilitiesSortBy = {
-  name: 'name',
-  dateAdded: 'dateAdded',
-} as const;
 
 export type ProvidersControllerGetProvidersParams = {
   q?: string;
@@ -685,6 +687,28 @@ export const authControllerResendConfirmationEmail = (
       {url: `/auth/resend-confirmation`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: resendConfirmationBodyDto
+    },
+      options);
+    }
+
+export const authControllerRequestPasswordReset = (
+    forgotPasswordBodyDto: BodyType<ForgotPasswordBodyDto>,
+ options?: SecondParameter<typeof createInstance<void>>,) => {
+      return createInstance<void>(
+      {url: `/auth/forgot-password`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: forgotPasswordBodyDto
+    },
+      options);
+    }
+
+export const authControllerResetPassword = (
+    resetPasswordBodyDto: BodyType<ResetPasswordBodyDto>,
+ options?: SecondParameter<typeof createInstance<void>>,) => {
+      return createInstance<void>(
+      {url: `/auth/reset-password`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: resetPasswordBodyDto
     },
       options);
     }
@@ -1041,6 +1065,8 @@ export type AuthControllerSignOutResult = NonNullable<Awaited<ReturnType<typeof 
 export type AuthControllerGetSessionInfoResult = NonNullable<Awaited<ReturnType<typeof authControllerGetSessionInfo>>>
 export type AuthControllerConfirmEmailResult = NonNullable<Awaited<ReturnType<typeof authControllerConfirmEmail>>>
 export type AuthControllerResendConfirmationEmailResult = NonNullable<Awaited<ReturnType<typeof authControllerResendConfirmationEmail>>>
+export type AuthControllerRequestPasswordResetResult = NonNullable<Awaited<ReturnType<typeof authControllerRequestPasswordReset>>>
+export type AuthControllerResetPasswordResult = NonNullable<Awaited<ReturnType<typeof authControllerResetPassword>>>
 export type UserControllerGetUserResult = NonNullable<Awaited<ReturnType<typeof userControllerGetUser>>>
 export type UserControllerChangePasswordResult = NonNullable<Awaited<ReturnType<typeof userControllerChangePassword>>>
 export type StatisticsControllerGetStatisticsResult = NonNullable<Awaited<ReturnType<typeof statisticsControllerGetStatistics>>>

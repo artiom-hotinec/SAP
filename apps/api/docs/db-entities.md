@@ -10,13 +10,14 @@ The product has a patient mobile app and web portals for three roles: provider, 
 
 ## Org and users
 
-| Entity                 | Fields (from screens)                                                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Facility`             | name, city, state, phone, createdAt; (pass 2) address, unit/suite, zip, active (the "1 inactive" badge)                                                                           |
-| `User` (auth base)     | email, passwordHash, role (`PATIENT` / `PROVIDER` / `PORTAL_ADMIN` / `SUPER_ADMIN`), firstName, lastName, avatar, resetToken; (pass 2) phone, unitsPreference (imperial / metric) |
-| `UserConsent` (pass 2) | userId, shareWithProvider (required), termsAccepted (required), marketingOptIn (optional), acceptedAt. From the Join screens; password minimum is 8 characters                    |
-| `Provider`             | userId, facilityId, npi, phone, dateHired, address                                                                                                                                |
-| `Patient`              | userId (nullable until the patient registers), providerId, facilityId, firstName, lastName, email, phone, dob, sex, heightIn, weightLb, address, unit, city, state, zip           |
+| Entity                 | Fields (from screens)                                                                                                                                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Facility`             | name, city, state, phone, createdAt; (pass 2) address, unit/suite, zip, active (the "1 inactive" badge)                                                                                                           |
+| `User` (auth base)     | email, passwordHash, role (`PATIENT` / `PROVIDER` / `PORTAL_ADMIN` / `SUPER_ADMIN`), firstName, lastName, avatar, resetToken (facility-admin invite, unused); (pass 2) phone, unitsPreference (imperial / metric) |
+| `PasswordResetToken`   | userId, tokenHash (SHA-256 of the emailed token, unique), createdAt, expiresAt (1 h), usedAt. Single use; implemented in `prisma/schema.prisma`, see `apps/api/CLAUDE.md` "Auth"                                  |
+| `UserConsent` (pass 2) | userId, shareWithProvider (required), termsAccepted (required), marketingOptIn (optional), acceptedAt. From the Join screens; password minimum is 8 characters                                                    |
+| `Provider`             | userId, facilityId, npi, phone, dateHired, address                                                                                                                                                                |
+| `Patient`              | userId (nullable until the patient registers), providerId, facilityId, firstName, lastName, email, phone, dob, sex, heightIn, weightLb, address, unit, city, state, zip                                           |
 
 ## Clinical
 
