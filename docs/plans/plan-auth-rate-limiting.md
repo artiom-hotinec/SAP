@@ -82,9 +82,9 @@
 **Impacts:** Docs
 **Tasks:**
 
-- [ ] Update `apps/api/CLAUDE.md`: a "Rate limiting" paragraph (limits, buckets, 429 shape, `trust proxy` and why, env vars, in-memory until item 8, test setup), `src/common/configure-app.ts`, the e2e spec name, and the 429 on the affected rows in "Endpoints".
-- [ ] Update `apps/web/CLAUDE.md` if it lists error handling per feature; update the root `CLAUDE.md` data-flow paragraph with one sentence: Next adds no client address, `TRUST_PROXY_HOPS` is `0` in dev and `1` behind a production proxy.
-- [ ] Tick item 5 in `docs/notes/backend-improvements.md` ("Done", link to this plan) and update the reCAPTCHA row to say rate limiting is in place.
+- [x] Update `apps/api/CLAUDE.md`: a "Rate limiting" paragraph (limits, buckets, 429 shape, `trust proxy` and why, env vars, in-memory until item 8, test setup), `src/common/configure-app.ts`, the e2e spec name, and the 429 on the affected rows in "Endpoints".
+- [x] Update `apps/web/CLAUDE.md` if it lists error handling per feature; update the root `CLAUDE.md` data-flow paragraph with one sentence: Next adds no client address, `TRUST_PROXY_HOPS` is `0` in dev and `1` behind a production proxy.
+- [x] Tick item 5 in `docs/notes/backend-improvements.md` ("Done", link to this plan) and update the reCAPTCHA row to say rate limiting is in place.
 - [ ] Run `npm run test:api`, `npm run test:e2e:api`, `npm run lint` and `npm run build`.
 
 **Definition of Done:** All checks pass and the docs match the code.
