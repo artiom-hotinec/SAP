@@ -11,6 +11,10 @@ import { EmailVerificationService } from './email-verification.service.js';
 import { DbModule } from '../db/db.module.js';
 import { MailModule } from '../mail/mail.module.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { accountTracker } from './account-tracker.js';
+
+const MINUTE = 60_000;
 
 @Module({
   imports: [
@@ -18,6 +22,26 @@ import { PasswordResetService } from './password-reset.service.js';
     MailModule,
     PasswordModule,
     UserModule,
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => {
+        const enabled = config.get('THROTTLE_ENABLED', { infer: true });
+        return {
+          skipIf: () => !enabled,
+          throttlers: [
+            // per client address; every public route overrides the limit with @Throttle
+            { name: 'default', ttl: MINUTE, limit: 10 },
+            // per email; only login uses it (skipped everywhere else in the controller)
+            {
+              name: 'account',
+              ttl: 15 * MINUTE,
+              limit: 10,
+              getTracker: accountTracker,
+            },
+          ],
+        };
+      },
+    }),
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],

@@ -8,7 +8,11 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiTooManyRequestsResponse,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CookieService } from './cookie.service.js';
 import { AuthService } from './auth.service.js';
@@ -24,8 +28,23 @@ import {
 } from './dto.js';
 import { SessionInfo } from './session-info.decorator.js';
 import { AuthGuard } from './auth.guard.js';
+import { AuthThrottlerGuard } from './auth-throttler.guard.js';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+
+const MINUTE = 60_000;
+
+const TooManyRequests = () =>
+  ApiTooManyRequestsResponse({
+    description: 'Rate limit exceeded. Retry-After header = seconds to wait.',
+    schema: {
+      type: 'object',
+      properties: { type: { type: 'string', example: 'too-many-requests' } },
+    },
+  });
 
 @Controller('auth')
+@UseGuards(AuthThrottlerGuard)
+@SkipThrottle({ account: true })
 export class AuthController {
   constructor(
     private authService: AuthService,
@@ -33,12 +52,17 @@ export class AuthController {
   ) {}
 
   @Post('register')
+  @Throttle({ default: { limit: 5, ttl: MINUTE } })
+  @TooManyRequests()
   @ApiCreatedResponse({ type: SignUpResponseDto })
   signUp(@Body() body: SignUpBodyDto): Promise<SignUpResponseDto> {
     return this.authService.signUp(body.email, body.password);
   }
 
   @Post('login')
+  @Throttle({ default: { limit: 5, ttl: MINUTE } })
+  @TooManyRequests()
+  @SkipThrottle({ account: false }) // email bucket back on for login only
   @ApiOkResponse()
   @HttpCode(HttpStatus.OK)
   async signIn(
@@ -54,6 +78,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @SkipThrottle() // = { default: true }; account is already skipped by the class
   @ApiOkResponse()
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard)
@@ -62,6 +87,7 @@ export class AuthController {
   }
 
   @Get('session')
+  @SkipThrottle()
   @ApiOkResponse({
     type: GetSessionInfoDto,
   })
@@ -71,6 +97,8 @@ export class AuthController {
   }
 
   @Post('confirm-email')
+  @Throttle({ default: { limit: 10, ttl: MINUTE } })
+  @TooManyRequests()
   @ApiOkResponse()
   @HttpCode(HttpStatus.OK)
   confirmEmail(@Body() body: ConfirmEmailBodyDto) {
@@ -78,6 +106,8 @@ export class AuthController {
   }
 
   @Post('resend-confirmation')
+  @Throttle({ default: { limit: 3, ttl: MINUTE } })
+  @TooManyRequests()
   @ApiOkResponse()
   @HttpCode(HttpStatus.OK)
   resendConfirmationEmail(@Body() body: ResendConfirmationBodyDto) {
@@ -85,6 +115,8 @@ export class AuthController {
   }
 
   @Post('forgot-password')
+  @Throttle({ default: { limit: 3, ttl: MINUTE } })
+  @TooManyRequests()
   @ApiOkResponse()
   @HttpCode(HttpStatus.OK)
   requestPasswordReset(@Body() body: ForgotPasswordBodyDto) {
@@ -92,6 +124,8 @@ export class AuthController {
   }
 
   @Post('reset-password')
+  @Throttle({ default: { limit: 10, ttl: MINUTE } })
+  @TooManyRequests()
   @ApiOkResponse()
   @HttpCode(HttpStatus.OK)
   resetPassword(@Body() body: ResetPasswordBodyDto) {
