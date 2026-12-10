@@ -146,4 +146,80 @@ describe('validateEnv', () => {
       },
     );
   });
+
+  describe('rate limiting', () => {
+    it('applies the defaults: throttling on, multiplier 1, no trusted proxy', () => {
+      const env = validateEnv(valid);
+
+      expect(env.THROTTLE_ENABLED).toBe(true);
+      expect(env.THROTTLE_LIMIT_MULTIPLIER).toBe(1);
+      expect(env.TRUST_PROXY_HOPS).toBe(0);
+    });
+
+    it('keeps explicit values', () => {
+      const env = validateEnv({
+        ...valid,
+        THROTTLE_ENABLED: 'false',
+        THROTTLE_LIMIT_MULTIPLIER: '2.5',
+        TRUST_PROXY_HOPS: '1',
+      });
+
+      expect(env.THROTTLE_ENABLED).toBe(false);
+      expect(env.THROTTLE_LIMIT_MULTIPLIER).toBe(2.5);
+      expect(env.TRUST_PROXY_HOPS).toBe(1);
+    });
+
+    it('coerces the numbers from strings', () => {
+      const env = validateEnv({
+        ...valid,
+        THROTTLE_LIMIT_MULTIPLIER: '3',
+        TRUST_PROXY_HOPS: '2',
+      });
+
+      expect(typeof env.THROTTLE_LIMIT_MULTIPLIER).toBe('number');
+      expect(typeof env.TRUST_PROXY_HOPS).toBe('number');
+    });
+
+    it.each([
+      ['true', true],
+      ['false', false],
+    ])('parses THROTTLE_ENABLED=%s as the boolean %s', (value, expected) => {
+      expect(
+        validateEnv({ ...valid, THROTTLE_ENABLED: value }).THROTTLE_ENABLED,
+      ).toBe(expected);
+    });
+
+    it.each(['yes', '1', '0', 'TRUE', ''])(
+      'throws a message naming THROTTLE_ENABLED for the invalid value %j',
+      (value) => {
+        expect(() =>
+          validateEnv({ ...valid, THROTTLE_ENABLED: value }),
+        ).toThrow(/THROTTLE_ENABLED/);
+      },
+    );
+
+    it.each(['abc', '0', '-1', '-0.5', ''])(
+      'throws a message naming THROTTLE_LIMIT_MULTIPLIER for the invalid value %j',
+      (value) => {
+        expect(() =>
+          validateEnv({ ...valid, THROTTLE_LIMIT_MULTIPLIER: value }),
+        ).toThrow(/THROTTLE_LIMIT_MULTIPLIER/);
+      },
+    );
+
+    it.each(['abc', '-1', '1.5', ''])(
+      'throws a message naming TRUST_PROXY_HOPS for the invalid value %j',
+      (value) => {
+        expect(() =>
+          validateEnv({ ...valid, TRUST_PROXY_HOPS: value }),
+        ).toThrow(/TRUST_PROXY_HOPS/);
+      },
+    );
+
+    it('accepts TRUST_PROXY_HOPS=0', () => {
+      expect(
+        validateEnv({ ...valid, TRUST_PROXY_HOPS: '0' }).TRUST_PROXY_HOPS,
+      ).toBe(0);
+    });
+  });
 });

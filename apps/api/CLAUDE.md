@@ -132,19 +132,22 @@ The signing secret is `JWT_SECRET`, read through `ConfigService` in both places:
 
 The environment is validated once at startup by `validateEnv` (`src/config/env.validation.ts`). If something is wrong, the API does not start and one error lists every bad variable, for example `Invalid environment configuration: - JWT_SECRET: JWT_SECRET should not be empty, JWT_SECRET must be a string`.
 
-| Variable                     | Required | Default                    | Used by                                                                        |
-| ---------------------------- | -------- | -------------------------- | ------------------------------------------------------------------------------ |
-| `DATABASE_URL`               | yes      |                            | `DbService` (PostgreSQL; local DB via `docker compose up -d db`)               |
-| `JWT_SECRET`                 | yes      |                            | `AuthModule` (signing) and `AuthGuard` (verifying)                             |
-| `PORT`                       | no       | `3003`                     | `main.ts`; must be an integer from 1 to 65535, a string is converted           |
-| `UPLOADS_DIR`                | no       | `uploads`                  | `StorageService` (relative to the working directory; read at startup)          |
-| `LOG_LEVEL`                  | no       | `log`                      | `main.ts`; one of `error`, `warn`, `log`, `debug`, `verbose`                   |
-| `MAIL_HOST`                  | no       | `localhost`                | `MailModule` SMTP host (Mailpit in dev)                                        |
-| `MAIL_PORT`                  | no       | `1025`                     | SMTP port, 1-65535; must match `MAIL_SMTP_PORT` in dev                         |
-| `MAIL_SECURE`                | no       | `false`                    | `true` for implicit TLS (usually port 465); only `true` / `false` are accepted |
-| `MAIL_USER`, `MAIL_PASSWORD` | no       |                            | SMTP auth, used only when both are set                                         |
-| `MAIL_FROM`                  | no       | `SAP <no-reply@sap.local>` | `From` header of every mail                                                    |
-| `WEB_URL`                    | no       | `http://localhost:3000`    | Base URL of `apps/web`, used for the link in the confirmation mail             |
+| Variable                     | Required | Default                    | Used by                                                                                                                             |
+| ---------------------------- | -------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`               | yes      |                            | `DbService` (PostgreSQL; local DB via `docker compose up -d db`)                                                                    |
+| `JWT_SECRET`                 | yes      |                            | `AuthModule` (signing) and `AuthGuard` (verifying)                                                                                  |
+| `PORT`                       | no       | `3003`                     | `main.ts`; must be an integer from 1 to 65535, a string is converted                                                                |
+| `UPLOADS_DIR`                | no       | `uploads`                  | `StorageService` (relative to the working directory; read at startup)                                                               |
+| `LOG_LEVEL`                  | no       | `log`                      | `main.ts`; one of `error`, `warn`, `log`, `debug`, `verbose`                                                                        |
+| `MAIL_HOST`                  | no       | `localhost`                | `MailModule` SMTP host (Mailpit in dev)                                                                                             |
+| `MAIL_PORT`                  | no       | `1025`                     | SMTP port, 1-65535; must match `MAIL_SMTP_PORT` in dev                                                                              |
+| `MAIL_SECURE`                | no       | `false`                    | `true` for implicit TLS (usually port 465); only `true` / `false` are accepted                                                      |
+| `MAIL_USER`, `MAIL_PASSWORD` | no       |                            | SMTP auth, used only when both are set                                                                                              |
+| `MAIL_FROM`                  | no       | `SAP <no-reply@sap.local>` | `From` header of every mail                                                                                                         |
+| `WEB_URL`                    | no       | `http://localhost:3000`    | Base URL of `apps/web`, used for the link in the confirmation mail                                                                  |
+| `THROTTLE_ENABLED`           | no       | `true`                     | Rate limiting on the auth routes; only `true` / `false` (e2e specs turn it off)                                                     |
+| `THROTTLE_LIMIT_MULTIPLIER`  | no       | `1`                        | Scales every rate limit; a number greater than 0 (`2.5` is fine)                                                                    |
+| `TRUST_PROXY_HOPS`           | no       | `0`                        | Trusted hops for `req.ip`; integer >= 0. `0` in dev (Next adds no client address), `1` in production behind a proxy that appends it |
 
 Read variables through `ConfigService<Env, true>` and pass `{ infer: true }`, for example `config.get('PORT', { infer: true })`; that gives a typed value without `undefined`. Don't read `process.env` in app code. To add a variable, add it to the `Env` class with its validators and a default if it is optional.
 
