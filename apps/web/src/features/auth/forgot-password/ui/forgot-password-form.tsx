@@ -3,7 +3,7 @@
 import { useForm } from 'react-hook-form';
 import { useForgotPasswordMutation } from '@/entities/session';
 import { ROUTES } from '@/shared/config';
-import { validateEmail } from '@/shared/lib';
+import { getThrottleMessage, validateEmail } from '@/shared/lib';
 import { UiButton } from '@/shared/ui/ui-button';
 import { UiInput } from '@/shared/ui/ui-input';
 import { UiLink } from '@/shared/ui/ui-link';
@@ -20,7 +20,7 @@ export function ForgotPasswordForm() {
     handleSubmit,
     formState: { errors },
   } = useForm<ForgotPasswordValues>({ defaultValues: { email: '' } });
-  const { mutate, isPending, isSuccess, isError, reset } =
+  const { mutate, isPending, isSuccess, isError, error, reset } =
     useForgotPasswordMutation();
 
   const onSubmit = handleSubmit((values) => mutate(values));
@@ -52,7 +52,7 @@ export function ForgotPasswordForm() {
             />
             {isError && (
               <p role="alert" className="text-body-sm text-red-400">
-                {ERROR_MESSAGE}
+                {getThrottleMessage(error) ?? ERROR_MESSAGE}
               </p>
             )}
             <UiButton type="submit" className="w-full" disabled={isPending}>

@@ -3,6 +3,7 @@
 import { useForm } from 'react-hook-form';
 import { useResetPasswordMutation } from '@/entities/session';
 import { ROUTES } from '@/shared/config';
+import { getThrottleMessage } from '@/shared/lib';
 import { UiButton } from '@/shared/ui/ui-button';
 import { UiInput } from '@/shared/ui/ui-input';
 import { UiLink } from '@/shared/ui/ui-link';
@@ -98,7 +99,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         />
         {serverError && (
           <p role="alert" className="text-body-sm text-red-400">
-            {ERROR_MESSAGE}
+            {getThrottleMessage(error) ?? ERROR_MESSAGE}
           </p>
         )}
         <UiButton type="submit" className="w-full" disabled={isPending}>
