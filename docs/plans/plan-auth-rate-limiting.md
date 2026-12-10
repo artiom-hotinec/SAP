@@ -54,12 +54,12 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first (e2e, `test/rate-limiting.e2e-spec.ts`, throttling enabled with small limits): the Nth+1 login from one IP inside the window returns 429 with `Retry-After` and `{ type: 'too-many-requests' }`; each of the six routes has its own bucket (exhausting login does not block register); `GET /auth/session` and `logout` are never throttled; other controllers (`/statistics`) are never throttled; with `THROTTLE_ENABLED=false` nothing is limited; the window resets (use a 1 s test window or fake timers).
-- [ ] Tests first: account bucket. Attempts for the same email from different IPs (the spec sets `TRUST_PROXY_HOPS=1` and sends `X-Forwarded-For`, standing in for the production proxy) reach 429 after the limit; email case and spaces do not give a fresh bucket; an unknown email is limited the same as a known one (response and timing class identical).
-- [ ] Register `ThrottlerModule.forRootAsync` (named throttlers `default` for IP and `account` for email, limits from decision 3 and 4 times `THROTTLE_LIMIT_MULTIPLIER`, `skipIf` when disabled) in `AuthModule`; add `@UseGuards(ThrottlerGuard)` on `AuthController` and per-route `@Throttle` overrides; `@SkipThrottle()` on `logout` and `session`.
-- [ ] Add a `ThrottlerGuard` subclass (or exception filter) that maps `ThrottlerException` to `{ type: 'too-many-requests' }`; document the 429 in Swagger on the six routes.
-- [ ] Set `THROTTLE_ENABLED=false` in the e2e config so the existing specs are unaffected; run the whole e2e suite to confirm.
-- [ ] Regenerate the web API client (orval) and check that `apps/web` still builds.
+- [x] Tests first (e2e, `test/rate-limiting.e2e-spec.ts`, throttling enabled with small limits): the Nth+1 login from one IP inside the window returns 429 with `Retry-After` and `{ type: 'too-many-requests' }`; each of the six routes has its own bucket (exhausting login does not block register); `GET /auth/session` and `logout` are never throttled; other controllers (`/statistics`) are never throttled; with `THROTTLE_ENABLED=false` nothing is limited; the window resets (use a 1 s test window or fake timers).
+- [x] Tests first: account bucket. Attempts for the same email from different IPs (the spec sets `TRUST_PROXY_HOPS=1` and sends `X-Forwarded-For`, standing in for the production proxy) reach 429 after the limit; email case and spaces do not give a fresh bucket; an unknown email is limited the same as a known one (response and timing class identical).
+- [x] Register `ThrottlerModule.forRootAsync` (named throttlers `default` for IP and `account` for email, limits from decision 3 and 4 times `THROTTLE_LIMIT_MULTIPLIER`, `skipIf` when disabled) in `AuthModule`; add `@UseGuards(AuthThrottlerGuard)` on `AuthController` and per-route `@Throttle` overrides; `@SkipThrottle()` on `logout` and `session`.
+- [x] Add a `ThrottlerGuard` subclass (or exception filter) that maps `ThrottlerException` to `{ type: 'too-many-requests' }`; document the 429 in Swagger on the six routes.
+- [x] Set `THROTTLE_ENABLED=false` in the e2e config so the existing specs are unaffected; run the whole e2e suite to confirm.
+- [x] Regenerate the web API client (orval) and check that `apps/web` still builds.
 
 **Tests:** The cases above plus the full existing unit and e2e suites.
 
