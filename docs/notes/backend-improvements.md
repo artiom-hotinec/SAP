@@ -71,14 +71,14 @@ reCAPTCHA); it matters most because SAP handles patient data.
 
 Not yet checked against `auth/` and `password/`: confirm what exists before starting.
 
-| Topic              | Fit                  | What it means for SAP                                                                                                                                                                                     |
-| ------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Email confirmation | High                 | Email a token link on registration and block login until confirmed. Needs a mail transport (`@nestjs-modules/mailer` or `nodemailer`) and a token table in Prisma. Do first; the next two depend on mail. |
-| Mail server setup  | Required             | SMTP or an API-based service (Resend, SES) in production. In dev, run Mailpit or MailHog in `docker-compose.yml` so no real mail goes out.                                                                |
-| Password recovery  | High                 | `POST /auth/forgot-password` and `POST /auth/reset-password` with a single-use, short-lived token; store only its hash. Same response whether or not the email exists. Build on the `password` module.    |
-| 2FA                | High for this domain | TOTP (`otplib` plus QR code): setup, verify at login, recovery codes. Email OTP is simpler but weaker. Changes the login flow, so the web app needs a second step.                                        |
-| OAuth              | Medium               | Google sign-in via Passport or `openid-client`. Useful only if providers have Google accounts. Decide the account-linking rule (match by email?) first.                                                   |
-| reCAPTCHA          | Low                  | Guards login, register and forgot-password from bots. Rate limiting (`@nestjs/throttler`) covers most of this without a third-party script; consider Cloudflare Turnstile if a captcha is wanted.         |
+| Topic              | Fit                  | What it means for SAP                                                                                                                                                                                                                |
+| ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Email confirmation | High                 | Email a token link on registration and block login until confirmed. Needs a mail transport (`@nestjs-modules/mailer` or `nodemailer`) and a token table in Prisma. Do first; the next two depend on mail.                            |
+| Mail server setup  | Required             | SMTP or an API-based service (Resend, SES) in production. In dev, run Mailpit or MailHog in `docker-compose.yml` so no real mail goes out.                                                                                           |
+| Password recovery  | High                 | `POST /auth/forgot-password` and `POST /auth/reset-password` with a single-use, short-lived token; store only its hash. Same response whether or not the email exists. Build on the `password` module.                               |
+| 2FA                | High for this domain | TOTP (`otplib` plus QR code): setup, verify at login, recovery codes. Email OTP is simpler but weaker. Changes the login flow, so the web app needs a second step.                                                                   |
+| OAuth              | Medium               | Google sign-in via Passport or `openid-client`. Useful only if providers have Google accounts. Decide the account-linking rule (match by email?) first.                                                                              |
+| reCAPTCHA          | Low                  | Guards login, register and forgot-password from bots. Rate limiting (`@nestjs/throttler`) is in place on the auth routes and covers most of this without a third-party script; consider Cloudflare Turnstile if a captcha is wanted. |
 
 Overlap with Part 1 ("OTP, email, SMS"): a BullMQ queue for mail is optional; sending directly is fine to start.
 
@@ -88,7 +88,7 @@ Overlap with Part 1 ("OTP, email, SMS"): a BullMQ queue for mail is optional; se
 2. Logger, request-ID middleware and access log. **Done**; see `docs/plans/plan-logging-request-id.md`. The access log is written by the middleware, not an interceptor.
 3. Mail infrastructure (Mailpit in compose, mailer module), then email confirmation. **Done**; see `docs/plans/plan-mail-email-confirmation.md`.
 4. Password recovery. **Done**; see `docs/plans/plan-password-recovery.md`.
-5. Rate limiting on auth routes (stand-in for reCAPTCHA).
+5. Rate limiting on auth routes (stand-in for reCAPTCHA). **Done**; see `docs/plans/plan-auth-rate-limiting.md`. Counters are in memory until Redis (item 8).
 6. Refresh tokens and role guards, if missing.
 7. TOTP 2FA with recovery codes.
 8. Redis: cac he stats first, then token revocation and rate limiting.

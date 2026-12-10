@@ -26,6 +26,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SignUpResponseDto'
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
       tags:
         - Auth
   /auth/login:
@@ -41,6 +51,16 @@ paths:
       responses:
         '200':
           description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
       tags:
         - Auth
   /auth/logout:
@@ -78,6 +98,16 @@ paths:
       responses:
         '200':
           description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
       tags:
         - Auth
   /auth/resend-confirmation:
@@ -93,6 +123,16 @@ paths:
       responses:
         '200':
           description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
       tags:
         - Auth
   /auth/forgot-password:
@@ -108,6 +148,16 @@ paths:
       responses:
         '200':
           description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
       tags:
         - Auth
   /auth/reset-password:
@@ -123,6 +173,16 @@ paths:
       responses:
         '200':
           description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
       tags:
         - Auth
   /user:

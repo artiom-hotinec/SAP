@@ -588,6 +588,30 @@ export interface CreatePatientNoteDto {
   body: string;
 }
 
+export type AuthControllerSignUp429 = {
+  type?: string;
+};
+
+export type AuthControllerSignIn429 = {
+  type?: string;
+};
+
+export type AuthControllerConfirmEmail429 = {
+  type?: string;
+};
+
+export type AuthControllerResendConfirmationEmail429 = {
+  type?: string;
+};
+
+export type AuthControllerRequestPasswordReset429 = {
+  type?: string;
+};
+
+export type AuthControllerResetPassword429 = {
+  type?: string;
+};
+
 export type FacilitiesControllerGetFacilitiesParams = {
   q?: string;
   sortBy?: string;

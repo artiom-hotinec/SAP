@@ -4,7 +4,9 @@ import {
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
   IsUrl,
   Max,
@@ -15,6 +17,10 @@ import { plainToInstance, Transform, Type } from 'class-transformer';
 
 export const LOG_LEVELS = ['error', 'warn', 'log', 'debug', 'verbose'] as const;
 export type LogLevelName = (typeof LOG_LEVELS)[number];
+
+// Number() turns '' into 0, which would silently pass `@Min(0)`; treat a blank value as invalid.
+const toNumber = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() === '' ? NaN : Number(value);
 
 export class Env {
   @IsString()
@@ -72,6 +78,22 @@ export class Env {
     require_tld: false,
   })
   WEB_URL: string = 'http://localhost:3000';
+
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  THROTTLE_ENABLED: boolean = true;
+
+  @Transform(toNumber)
+  @IsNumber()
+  @IsPositive()
+  THROTTLE_LIMIT_MULTIPLIER: number = 1;
+
+  @Transform(toNumber)
+  @IsInt()
+  @Min(0)
+  TRUST_PROXY_HOPS: number = 0;
 }
 
 export function validateEnv(config: Record<string, string | undefined>): Env {

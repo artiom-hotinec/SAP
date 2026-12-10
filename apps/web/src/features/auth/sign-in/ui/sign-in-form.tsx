@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { ROUTES } from '@/shared/config';
-import { validateEmail } from '@/shared/lib';
+import { getThrottleMessage, validateEmail } from '@/shared/lib';
 import { UiButton } from '@/shared/ui/ui-button';
 import { UiInput } from '@/shared/ui/ui-input';
 import { UiLink } from '@/shared/ui/ui-link';
@@ -54,9 +54,10 @@ export function SignInForm({ children }: SignInFormProps) {
     ? INVALID_CREDENTIALS_MESSAGE
     : undefined;
   const notVerified = isEmailNotVerified(error);
+  const throttleMessage = getThrottleMessage(error);
   const genericError =
     error && !credentialsError && !notVerified
-      ? GENERIC_ERROR_MESSAGE
+      ? (throttleMessage ?? GENERIC_ERROR_MESSAGE)
       : undefined;
 
   const onSubmit = handleSubmit((values) => mutate(values));

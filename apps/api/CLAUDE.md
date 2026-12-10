@@ -21,18 +21,20 @@ See `AGENTS.md` for NestJS Observe (production telemetry) setup and usage.
 - `src/generated/prisma/` — generated Prisma client (don't edit); `prisma/schema.prisma` is the source of truth for the DB, `prisma/migrations/` holds the migrations
 - `src/patient/` — the patient routes; unlike the other features its DTOs are one class per file in `dto/` and the pure helpers live in `lib/` (`to-patient-dto.ts`: `patientInclude` + `toPatientDto`, `activity-filter.ts`, `clinical-info.ts`, `avatar.ts`). `patient-document/`, `patient-note/` and `patient-message/` are the `/patients/:patientId/...` sub-resources
 - `src/config/` — `env.validation.ts`: the `Env` class (`class-validator` + `class-transformer`) and `validateEnv`, passed to `ConfigModule.forRoot({ validate })`. See "Environment"
+- `src/common/configure-app.ts` — `configureApp(app)`: app settings shared by `main.ts` and the e2e specs (`trust proxy` from `TRUST_PROXY_HOPS`). See "Rate limiting"
 - `src/common/filters/` — `PrismaExceptionFilter`, the global filter for Prisma errors. See "Error handling"
 - `src/common/request-context/` — `request-context.ts` (`AsyncLocalStorage` store, `runWithRequestId`, `getRequestId`) and `request-id.middleware.ts` (request ID + access log); `src/common/logger/app.logger.ts` — `AppLogger` and `resolveLogLevels`. See "Logging"
+- `src/auth/` additions for rate limiting: `auth-throttler.guard.ts` (`AuthThrottlerGuard`) and `account-tracker.ts` (`accountTracker`). See "Rate limiting"
 - `src/auth/` additions for recovery: `password-reset.service.ts` (`PasswordResetService`), `token.helper.ts` (shared token and hash helpers), `password-rule.ts` (`assertValidPassword`, shared with register)
 - `src/mail/` — `MailModule` / `MailService` (nodemailer SMTP) and `templates/` (`confirm-email.ts`, `reset-password.ts`, `password-changed.ts`). See "Mail"
 - `src/storage/` — `StorageModule` / `StorageService`: files on local disk under `UPLOADS_DIR` (`put` / `get` / `delete` by key); `src/common/` — shared helpers and filters (`filename.helper.ts`, `date.helper.ts`)
 - `src/types/express.d.ts` — typing for `req.session`
-- specs live beside sources as `*.spec.ts`; `test/` — e2e tests (`auth`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`, `prisma-exception`, `request-id`, `access-log`, `email-confirmation`, `password-recovery`, `app`; shared helpers in `test/helpers/`: `fake-mail.ts`, `verified-user.ts`). They hit the real dev database and run sequentially (`fileParallelism: false`); each spec removes the rows it creates
+- specs live beside sources as `*.spec.ts`; `test/` — e2e tests (`auth`, `statistics`, `facilities`, `providers`, `device`, `patient`, `patient-document`, `patient-note`, `patient-message`, `prisma-exception`, `request-id`, `access-log`, `email-confirmation`, `password-recovery`, `rate-limiting`, `app`; shared helpers in `test/helpers/`: `fake-mail.ts`, `verified-user.ts`). They hit the real dev database and run sequentially (`fileParallelism: false`); each spec removes the rows it creates
 - `docs/` — design notes; `docs/db-entities.md` holds the DB entities derived from the Figma file (planning notes, `prisma/schema.prisma` is what actually exists)
 
 ## Endpoints
 
-All routes except `POST /auth/register`, `POST /auth/login`, `POST /auth/confirm-email`, `POST /auth/resend-confirmation`, `POST /auth/forgot-password` and `POST /auth/reset-password` use `AuthGuard` (401 without a valid `access-token` cookie).
+All routes except `POST /auth/register`, `POST /auth/login`, `POST /auth/confirm-email`, `POST /auth/resend-confirmation`, `POST /auth/forgot-password` and `POST /auth/reset-password` use `AuthGuard` (401 without a valid `access-token` cookie). Those six public routes are rate limited and can also answer 429 `{ type: 'too-many-requests' }` with a `Retry-After` header (seconds); see "Rate limiting".
 
 | Route                                                 | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -119,12 +121,24 @@ Known gaps:
 **Password recovery.** `forgot-password` and `reset-password` are public.
 
 - `PasswordResetService` (`src/auth/password-reset.service.ts`) works like `EmailVerificationService`: `issue(userId)` stores only the SHA-256 hash of a 32-byte base64url token in `PasswordResetToken`, valid 1 h, and retires the user's earlier unused tokens; `consume(rawToken, tx)` claims it with a conditional `updateMany` inside the caller's transaction (single use even for parallel requests); `lastIssuedAt(userId)` feeds the cooldown. Every bad token is 400 `{ type: 'invalid-token' }`.
-- `forgot-password` always answers 200 with an empty body. It sends the mail (`${WEB_URL}/reset-password?token=...`) only for an existing user whose last token is older than `RESEND_COOLDOWN_MS` (60 s); this includes unconfirmed users. The send is detached and a failure is logged as a fixed message only. Known: a small timing difference (database work only for existing users); rate limiting is item 5.
+- `forgot-password` always answers 200 with an empty body. It sends the mail (`${WEB_URL}/reset-password?token=...`) only for an existing user whose last token is older than `RESEND_COOLDOWN_MS` (60 s); this includes unconfirmed users. The send is detached and a failure is logged as a fixed message only. Known: a small timing difference (database work only for existing users); see "Rate limiting" for the per-client limit.
 - `reset-password` validates the password first (400 `password-too-short` does not burn the token), then in one transaction consumes the token and updates `salt` and `passwordHash`, and sets `emailVerifiedAt` if it is still null (the link proves the mailbox). It then sends a "password changed" notice (failure is logged, not fatal). It signs nobody in and sets no cookie.
 - No session revocation yet: the JWT is stateless, so an old session stays valid until it expires (item 8).
 - Never logged: token, address, password, mail subject or body.
 
 The signing secret is `JWT_SECRET`, read through `ConfigService` in both places: `JwtModule.registerAsync` in `AuthModule` signs with it and `AuthGuard` verifies with it. It is required (see "Environment"), so the API does not start without it. Tokens signed with an older secret are rejected, so users have to sign in again after the secret changes.
+
+## Rate limiting
+
+The six public auth routes are limited with `@nestjs/throttler` (stand-in for reCAPTCHA). `ThrottlerModule.forRootAsync` lives in `AuthModule`; `AuthController` uses `AuthThrottlerGuard` (`src/auth/auth-throttler.guard.ts`, a `ThrottlerGuard` subclass). Nothing else in the API is limited.
+
+- **Buckets.** `default` counts per client address (`req.ip`), per route, in a 60 s window. `account` counts per email (`accountTracker`: trimmed, lower-cased `body.email`; the address if the body has no usable email) and only on `POST /auth/login`: 10 attempts per 15 minutes, wrong and right passwords alike, so the same email from many addresses is still stopped. The controller skips `account` for every route (`@SkipThrottle({ account: true })` on the class) and turns it back on for login (`@SkipThrottle({ account: false })`).
+- **Limits per minute and address.** `register` 5, `login` 5, `resend-confirmation` 3, `forgot-password` 3, `confirm-email` 10, `reset-password` 10 (`@Throttle` on each route). `logout` and `session` have `@SkipThrottle()`.
+- **429 shape.** `AuthThrottlerGuard.throwThrottlingException` throws `{ type: 'too-many-requests' }` (429) and sets a plain `Retry-After` header with the seconds to wait. The library itself would send `Retry-After-account` for the named bucket, which clients do not read. The 429 is documented on the six routes with `@TooManyRequests()` (a local `ApiTooManyRequestsResponse` helper in the controller). The web forms read `Retry-After` (`getThrottleMessage` in `apps/web`).
+- **Env.** `THROTTLE_ENABLED` (`skipIf` when false), `THROTTLE_LIMIT_MULTIPLIER` (the guard multiplies every limit, rounded up, at least 1) and `TRUST_PROXY_HOPS`. See "Environment".
+- **`trust proxy`.** Behind Next the API only sees Next's address, so limits per `req.ip` need the real client address from `X-Forwarded-For`. `configureApp` (`src/common/configure-app.ts`, called from `main.ts`) sets `trust proxy` to `TRUST_PROXY_HOPS`. Next's `/api` rewrite does **not** add the client address (it passes an incoming header on unchanged), so in dev the value is `0` and everyone shares one address. In production use `1` only if a reverse proxy in front of Next appends the real client address and the API is reachable only through Next; otherwise a client can forge the header and dodge the limit. Unverified until a production proxy exists.
+- **Storage.** In memory, per API instance: counters reset on restart and are not shared between instances until Redis (item 8).
+- **Tests.** `test/rate-limiting.e2e-spec.ts` builds the app with throttling on (it sets the env first and imports `AppModule` afterwards, like the other env-dependent specs) and a unique `X-Forwarded-For` per test. `vitest.config.e2e.ts` sets `THROTTLE_ENABLED=false` so the other e2e specs are not limited.
 
 ## Environment
 
@@ -132,19 +146,22 @@ The signing secret is `JWT_SECRET`, read through `ConfigService` in both places:
 
 The environment is validated once at startup by `validateEnv` (`src/config/env.validation.ts`). If something is wrong, the API does not start and one error lists every bad variable, for example `Invalid environment configuration: - JWT_SECRET: JWT_SECRET should not be empty, JWT_SECRET must be a string`.
 
-| Variable                     | Required | Default                    | Used by                                                                        |
-| ---------------------------- | -------- | -------------------------- | ------------------------------------------------------------------------------ |
-| `DATABASE_URL`               | yes      |                            | `DbService` (PostgreSQL; local DB via `docker compose up -d db`)               |
-| `JWT_SECRET`                 | yes      |                            | `AuthModule` (signing) and `AuthGuard` (verifying)                             |
-| `PORT`                       | no       | `3003`                     | `main.ts`; must be an integer from 1 to 65535, a string is converted           |
-| `UPLOADS_DIR`                | no       | `uploads`                  | `StorageService` (relative to the working directory; read at startup)          |
-| `LOG_LEVEL`                  | no       | `log`                      | `main.ts`; one of `error`, `warn`, `log`, `debug`, `verbose`                   |
-| `MAIL_HOST`                  | no       | `localhost`                | `MailModule` SMTP host (Mailpit in dev)                                        |
-| `MAIL_PORT`                  | no       | `1025`                     | SMTP port, 1-65535; must match `MAIL_SMTP_PORT` in dev                         |
-| `MAIL_SECURE`                | no       | `false`                    | `true` for implicit TLS (usually port 465); only `true` / `false` are accepted |
-| `MAIL_USER`, `MAIL_PASSWORD` | no       |                            | SMTP auth, used only when both are set                                         |
-| `MAIL_FROM`                  | no       | `SAP <no-reply@sap.local>` | `From` header of every mail                                                    |
-| `WEB_URL`                    | no       | `http://localhost:3000`    | Base URL of `apps/web`, used for the link in the confirmation mail             |
+| Variable                     | Required | Default                    | Used by                                                                                                                             |
+| ---------------------------- | -------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`               | yes      |                            | `DbService` (PostgreSQL; local DB via `docker compose up -d db`)                                                                    |
+| `JWT_SECRET`                 | yes      |                            | `AuthModule` (signing) and `AuthGuard` (verifying)                                                                                  |
+| `PORT`                       | no       | `3003`                     | `main.ts`; must be an integer from 1 to 65535, a string is converted                                                                |
+| `UPLOADS_DIR`                | no       | `uploads`                  | `StorageService` (relative to the working directory; read at startup)                                                               |
+| `LOG_LEVEL`                  | no       | `log`                      | `main.ts`; one of `error`, `warn`, `log`, `debug`, `verbose`                                                                        |
+| `MAIL_HOST`                  | no       | `localhost`                | `MailModule` SMTP host (Mailpit in dev)                                                                                             |
+| `MAIL_PORT`                  | no       | `1025`                     | SMTP port, 1-65535; must match `MAIL_SMTP_PORT` in dev                                                                              |
+| `MAIL_SECURE`                | no       | `false`                    | `true` for implicit TLS (usually port 465); only `true` / `false` are accepted                                                      |
+| `MAIL_USER`, `MAIL_PASSWORD` | no       |                            | SMTP auth, used only when both are set                                                                                              |
+| `MAIL_FROM`                  | no       | `SAP <no-reply@sap.local>` | `From` header of every mail                                                                                                         |
+| `WEB_URL`                    | no       | `http://localhost:3000`    | Base URL of `apps/web`, used for the link in the confirmation mail                                                                  |
+| `THROTTLE_ENABLED`           | no       | `true`                     | Rate limiting on the auth routes; only `true` / `false` (e2e specs turn it off)                                                     |
+| `THROTTLE_LIMIT_MULTIPLIER`  | no       | `1`                        | Scales every rate limit; a number greater than 0 (`2.5` is fine)                                                                    |
+| `TRUST_PROXY_HOPS`           | no       | `0`                        | Trusted hops for `req.ip`; integer >= 0. `0` in dev (Next adds no client address), `1` in production behind a proxy that appends it |
 
 Read variables through `ConfigService<Env, true>` and pass `{ infer: true }`, for example `config.get('PORT', { infer: true })`; that gives a typed value without `undefined`. Don't read `process.env` in app code. To add a variable, add it to the `Env` class with its validators and a default if it is optional.
 
