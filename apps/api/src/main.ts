@@ -6,9 +6,13 @@ import { AppModule } from './app.module.js';
 import { ConfigService } from '@nestjs/config';
 import { Env } from './config/env.validation.js';
 import { AppLogger, resolveLogLevels } from './common/logger/app.logger.js';
+import { configureApp } from './common/configure-app.js';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  configureApp(app);
 
   const config = new DocumentBuilder()
     .setTitle('SAP')
