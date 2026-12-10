@@ -71,8 +71,8 @@
 **Impacts:** Frontend
 **Tasks:**
 
-- [ ] In the sign-in, register, forgot-password and reset-password features, map a 429 / `too-many-requests` to a short message ("Too many attempts. Try again in a minute."), using `Retry-After` for the number when present. Follow FSD in `apps/web/CLAUDE.md` and reuse the existing error display.
-- [ ] Check in the browser, signing in as `test@gmail.com` / `1234` per `CLAUDE.md`: submit a wrong password past the limit and see the message, then wait out the window and sign in. Do not create extra users; use the forgot-password and login forms only, and expect to wait for the window between runs.
+- [x] In the sign-in, register, forgot-password and reset-password features, map a 429 / `too-many-requests` to a short message ("Too many attempts. Try again in a minute."), using `Retry-After` for the number when present. Follow FSD in `apps/web/CLAUDE.md` and reuse the existing error display.
+- [x] Check in the browser, signing in as `test@gmail.com` / `1234` per `CLAUDE.md`: submit a wrong password past the limit and see the message, then wait out the window and sign in. Do not create extra users; use the forgot-password and login forms only, and expect to wait for the window between runs.
 
 **Definition of Done:** Each affected form shows the throttle message and recovers after the window.
 
