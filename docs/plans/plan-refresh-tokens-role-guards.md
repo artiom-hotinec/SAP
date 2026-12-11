@@ -25,7 +25,7 @@ Both are missing.
 
 ### Refresh tokens
 
-1. **Short access JWT, rotating opaque refresh token.** Access JWT lives 15 min (`ACCESS_TOKEN_TTL`, default `15m`). The refresh token is not a JWT: 32 random bytes as base64url, only its SHA-256 hash is stored. This reuses `generateRawToken` / `hashToken` from `src/auth/token.helper.ts`.
+1. **Short access JWT, rotating opaque refresh token.** Access JWT lives 15 min (`ACCESS_TOKEN_TTL_MINUTES`, integer, default `15`; converted to seconds when signing). The refresh token is not a JWT: 32 random bytes as base64url, only its SHA-256 hash is stored. This reuses `generateRawToken` / `hashToken` from `src/auth/token.helper.ts`.
 2. **Postgres first, not Redis.** A `RefreshToken` table (`id`, `userId`, `familyId`, `tokenHash` unique, `expiresAt`, `usedAt`, `revokedAt`, `createdAt`, `userAgent?`). Redis is item 8 in the backend list; the service sits behind one class (`RefreshTokenService`), so the store can move later without touching the controller.
 3. **Rotation with reuse detection.** `POST /auth/refresh` consumes the presented token and issues a new pair in the same `familyId`. If a token that is already `usedAt` is presented, the whole family is revoked (someone replayed a stolen token) and the answer is 401. A short grace window is not added; the web client refreshes single-flight (see 9), so a legitimate double-send does not happen.
 4. **Lifetime.** Refresh token 7 days, sliding through rotation, with an absolute cap per family of 30 days (`REFRESH_TOKEN_TTL_DAYS=7`, `REFRESH_FAMILY_MAX_DAYS=30`). Both go into `validateEnv` with defaults.
@@ -68,10 +68,10 @@ Both are missing.
 **Impacts:** Backend, Database
 **Tasks:**
 
-- [ ] Add the `RefreshToken` model and the relation on `User` (cascade on delete); create the migration; regenerate the Prisma client.
-- [ ] Add `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`, `REFRESH_FAMILY_MAX_DAYS` to `env.validation.ts` (with defaults) and `.env.example`.
-- [ ] Tests first: `RefreshTokenService` unit tests. `issue(userId)` returns a raw token and stores only the hash; `rotate(raw)` marks the old token used and returns a new one in the same family; rotating a used token revokes the whole family and fails; expired, revoked, unknown and past-family-cap tokens fail with the same error; `revokeFamily(raw)` and `revokeAllForUser(userId, tx?)` revoke as expected; a second rotate with the old token after a successful rotate triggers reuse detection.
-- [ ] Add `src/auth/refresh-token.service.ts` (`issue`, `rotate`, `revokeFamily`, `revokeAllForUser`) using `token.helper.ts`; register it in `AuthModule`.
+- [x] Add the `RefreshToken` model and the relation on `User` (cascade on delete); create the migration; regenerate the Prisma client.
+- [x] Add `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS`, `REFRESH_FAMILY_MAX_DAYS` to `env.validation.ts` (with defaults; all integers >= 1; the family cap must be >= the refresh lifetime) and `.env.example`.
+- [x] Tests first: `RefreshTokenService` unit tests. `issue(userId)` returns a raw token and stores only the hash; `rotate(raw)` marks the old token used and returns a new one in the same family; rotating a used token revokes the whole family and fails; expired, revoked, unknown and past-family-cap tokens fail with the same error; `revokeFamily(raw)` and `revokeAllForUser(userId, tx?)` revoke as expected; a second rotate with the old token after a successful rotate triggers reuse detection.
+- [x] Add `src/auth/refresh-token.service.ts` (`issue`, `rotate`, `revokeFamily`, `revokeAllForUser`) using `token.helper.ts`; register it in `AuthModule`.
 
 **Tests:** Unit tests above; `zz-schema.e2e-spec.ts` still passes after the migration.
 
@@ -117,7 +117,7 @@ Both are missing.
 - [ ] Verify `proxy.ts` needs no change (the access cookie lives as long as the refresh one, decision 5). Add a short comment there saying why.
 - [ ] Handle 403 `forbidden-role`: a generic "no access" state instead of a broken page (no new design; reuse the existing error pattern, check `apps/web/CLAUDE.md`).
 - [ ] Hide navigation entries the role cannot open (read the role from the session query, per FSD place it in `entities/session` or wherever the session already lives). UI hiding is cosmetic; the API is the enforcement.
-- [ ] Browser check with Playwright MCP as `test@gmail.com` / `1234`: shorten `ACCESS_TOKEN_TTL` to a few seconds locally, confirm a page keeps working after expiry, then sign out and confirm both cookies are gone. Do not create users.
+- [ ] Browser check with Playwright MCP as `test@gmail.com` / `1234`: shorten `ACCESS_TOKEN_TTL_MINUTES` to a few seconds locally, confirm a page keeps working after expiry, then sign out and confirm both cookies are gone. Do not create users.
 
 **Definition of Done:** An expired access token is renewed transparently; a failed refresh lands on sign-in; the web build passes.
 
