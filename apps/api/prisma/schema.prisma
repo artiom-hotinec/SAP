@@ -78,6 +78,7 @@ model User {
   authoredNotes           PatientNote[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
+  refreshTokens           RefreshToken[]
 }
 
 model Facility {
@@ -408,4 +409,24 @@ model PasswordResetToken {
   usedAt    DateTime?
 
   @@index([userId])
+}
+
+model RefreshToken {
+  id String @id @default(uuid())
+
+  tokenHash String @unique
+
+  // All tokens issued from one login share a family; reuse of a used token revokes the family.
+  familyId String
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@index([familyId])
 }
