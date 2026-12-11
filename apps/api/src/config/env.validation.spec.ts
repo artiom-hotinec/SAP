@@ -222,4 +222,59 @@ describe('validateEnv', () => {
       ).toBe(0);
     });
   });
+
+  describe('session lifetimes', () => {
+    it('applies the defaults', () => {
+      const env = validateEnv(valid);
+
+      expect(env.ACCESS_TOKEN_TTL_MINUTES).toBe(15);
+      expect(env.REFRESH_TOKEN_TTL_DAYS).toBe(7);
+      expect(env.REFRESH_FAMILY_MAX_DAYS).toBe(30);
+    });
+
+    it('coerces explicit string values to numbers', () => {
+      const env = validateEnv({
+        ...valid,
+        ACCESS_TOKEN_TTL_MINUTES: '30',
+        REFRESH_TOKEN_TTL_DAYS: '14',
+        REFRESH_FAMILY_MAX_DAYS: '90',
+      });
+
+      expect(env.ACCESS_TOKEN_TTL_MINUTES).toBe(30);
+      expect(env.REFRESH_TOKEN_TTL_DAYS).toBe(14);
+      expect(env.REFRESH_FAMILY_MAX_DAYS).toBe(90);
+    });
+
+    it.each([
+      'ACCESS_TOKEN_TTL_MINUTES',
+      'REFRESH_TOKEN_TTL_DAYS',
+      'REFRESH_FAMILY_MAX_DAYS',
+    ])('throws a message naming %s for an invalid value', (name) => {
+      for (const value of ['0', '-1', '1.5', 'abc', '']) {
+        expect(() => validateEnv({ ...valid, [name]: value })).toThrow(
+          new RegExp(name),
+        );
+      }
+    });
+
+    it('throws when the family cap is shorter than one refresh token', () => {
+      expect(() =>
+        validateEnv({
+          ...valid,
+          REFRESH_TOKEN_TTL_DAYS: '10',
+          REFRESH_FAMILY_MAX_DAYS: '5',
+        }),
+      ).toThrow(/REFRESH_FAMILY_MAX_DAYS: must be >= REFRESH_TOKEN_TTL_DAYS/);
+    });
+
+    it('accepts a family cap equal to the refresh token lifetime', () => {
+      const env = validateEnv({
+        ...valid,
+        REFRESH_TOKEN_TTL_DAYS: '7',
+        REFRESH_FAMILY_MAX_DAYS: '7',
+      });
+
+      expect(env.REFRESH_FAMILY_MAX_DAYS).toBe(7);
+    });
+  });
 });

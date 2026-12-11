@@ -13,6 +13,7 @@ import { MailModule } from '../mail/mail.module.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { accountTracker } from './account-tracker.js';
+import { RefreshTokenService } from './refresh-token.service.js';
 
 const MINUTE = 60_000;
 
@@ -59,6 +60,7 @@ const MINUTE = 60_000;
     CookieService,
     EmailVerificationService,
     PasswordResetService,
+    RefreshTokenService,
   ],
 })
 export class AuthModule {}
