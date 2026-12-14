@@ -3,7 +3,7 @@ import { DbService } from '../db/db.service.js';
 import { ConfigService } from '@nestjs/config';
 import { Env } from '../config/env.validation.js';
 import { randomUUID } from 'node:crypto';
-import { generateRawToken, hashToken } from './token.helper.js';
+import { generateRawToken, hashToken } from '../auth/token.helper.js';
 import { Prisma } from '../generated/prisma/client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000; // 86_400_000 ms in one day

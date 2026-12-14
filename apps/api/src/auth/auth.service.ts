@@ -22,6 +22,8 @@ import { PasswordResetService } from './password-reset.service.js';
 import { resetPasswordTemplate } from '../mail/templates/reset-password.js';
 import { DbService } from '../db/db.service.js';
 import { passwordChangedTemplate } from '../mail/templates/password-changed.js';
+import type { UserRole } from '../generated/prisma/client.js';
+import { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
 
 @Injectable()
 export class AuthService {
@@ -36,7 +38,22 @@ export class AuthService {
     private emailVerificationService: EmailVerificationService,
     private mailService: MailService,
     private passwordResetService: PasswordResetService,
+    private refreshTokenService: RefreshTokenService,
   ) {}
+
+  private accessTokenTtlSeconds() {
+    const minutes = this.configService.get('ACCESS_TOKEN_TTL_MINUTES', {
+      infer: true,
+    });
+    return minutes * 60; // 15 -> 900
+  }
+
+  private signAccessToken(user: { id: string; email: string; role: UserRole }) {
+    return this.jwtService.signAsync(
+      { id: user.id, email: user.email, role: user.role },
+      { expiresIn: this.accessTokenTtlSeconds() },
+    );
+  }
 
   private buildWebLink(path: string, token: string) {
     const base = this.configService
@@ -117,12 +134,34 @@ export class AuthService {
       throw new ForbiddenException({ type: 'email-not-verified' });
     }
 
-    const accessToken = await this.jwtService.signAsync({
-      id: user.id,
-      email: user.email,
+    const accessToken = await this.signAccessToken(user);
+    const refreshToken = await this.refreshTokenService.issue(user.id);
+
+    return { accessToken, refreshToken };
+  }
+
+  async refresh(rawToken: string) {
+    const { userId, refreshToken } =
+      await this.refreshTokenService.rotate(rawToken);
+
+    const user = await this.db.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        emailVerifiedAt: true,
+      },
     });
 
-    return { accessToken };
+    if (!user || user.emailVerifiedAt === null) {
+      await this.refreshTokenService.revokeAllForUser(userId);
+      throw new UnauthorizedException();
+    }
+
+    const accessToken = await this.signAccessToken(user);
+
+    return { accessToken, refreshToken };
   }
 
   confirmEmail(token: string) {
@@ -181,15 +220,25 @@ export class AuthService {
         data: { salt, passwordHash: hash },
         select: { email: true },
       });
+
       // Receiving the mail proves control of the address.
       await tx.user.updateMany({
         where: { id: userId, emailVerifiedAt: null },
         data: { emailVerifiedAt: new Date() },
       });
 
+      // Every device must sign in again with the new password.
+      await this.refreshTokenService.revokeAllForUser(userId, tx);
+
       return user.email;
     });
 
     await this.sendPasswordChangedMail(email);
+  }
+
+  async signOut(rawRefresh?: string) {
+    if (rawRefresh) {
+      await this.refreshTokenService.revokeFamily(rawRefresh);
+    }
   }
 }

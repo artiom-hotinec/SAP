@@ -3,9 +3,10 @@ import { UserService } from './user.service.js';
 import { DbModule } from '../db/db.module.js';
 import { UserController } from './user.controller.js';
 import { PasswordModule } from '../password/password.module.js';
+import { RefreshTokenModule } from '../refresh-token/refresh-token.module.js';
 
 @Module({
-  imports: [DbModule, PasswordModule],
+  imports: [DbModule, PasswordModule, RefreshTokenModule],
   providers: [UserService],
   exports: [UserService],
   controllers: [UserController],

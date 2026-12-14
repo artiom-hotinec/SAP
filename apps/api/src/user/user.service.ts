@@ -6,12 +6,14 @@ import {
 import { DbService } from '../db/db.service.js';
 import { ChangePasswordBodyDto } from './dto.js';
 import { PasswordService } from '../password/password.service.js';
+import { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
 
 @Injectable()
 export class UserService {
   constructor(
     private db: DbService,
     private passwordService: PasswordService,
+    private refreshTokenService: RefreshTokenService,
   ) {}
 
   async create(email: string, passwordHash: string, salt: string) {
@@ -77,12 +79,16 @@ export class UserService {
     const salt = this.passwordService.getSalt();
     const passwordHash = this.passwordService.getHash(dto.newPassword, salt);
 
-    await this.db.user.update({
-      where: { id },
-      data: {
-        passwordHash,
-        salt,
-      },
+    await this.db.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id },
+        data: {
+          passwordHash,
+          salt,
+        },
+      });
+
+      await this.refreshTokenService.revokeAllForUser(id, tx);
     });
   }
 }
