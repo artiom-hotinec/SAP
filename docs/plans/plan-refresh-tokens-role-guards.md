@@ -83,11 +83,11 @@ Both are missing.
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first (e2e): login sets both cookies with the expected flags and paths; the access JWT expires in 15 min (`exp - iat`); `POST /auth/refresh` with the cookie returns 200 and new cookies, and the old refresh token then fails; replaying a used token returns 401 **and** the new token of that family stops working; missing, garbage, expired and revoked tokens return 401 and clear both cookies; refresh for a deleted user returns 401; logout revokes the family; reset-password and change-password revoke all families (refresh then 401); refresh is rate limited (429 with `Retry-After`).
-- [ ] Extend `CookieService` with `setSession(res, { accessToken, refreshToken })` / `clearSession(res)`; add `sameSite`, `secure` (production) and the refresh cookie path. Keep `tokenKey` for the access cookie.
-- [ ] `AuthService.signIn` issues the refresh token and signs the access JWT with `role`; add `AuthService.refresh(rawToken)`; call `revokeAllForUser` inside the existing `resetPassword` transaction and in `UserService.changePassword`.
-- [ ] Add `POST auth/refresh` (200, throttled, Swagger, `@TooManyRequests()`); make `logout` read the refresh cookie and revoke its family.
-- [ ] Update the "Auth" section note "No session revocation yet" in `apps/api/CLAUDE.md` in Phase E, not here.
+- [x] Tests first (e2e): login sets both cookies with the expected flags and paths; the access JWT expires in 15 min (`exp - iat`); `POST /auth/refresh` with the cookie returns 200 and new cookies, and the old refresh token then fails; replaying a used token returns 401 **and** the new token of that family stops working; missing, garbage, expired and revoked tokens return 401 and clear both cookies; refresh for a deleted user returns 401; logout revokes the family; reset-password and change-password revoke all families (refresh then 401); refresh is rate limited (429 with `Retry-After`).
+- [x] Extend `CookieService` with `setSession(res, { accessToken, refreshToken })` / `clearSession(res)`; add `sameSite`, `secure` (production) and the refresh cookie path. Keep `tokenKey` for the access cookie.
+- [x] `AuthService.signIn` issues the refresh token and signs the access JWT with `role`; add `AuthService.refresh(rawToken)`; call `revokeAllForUser` inside the existing `resetPassword` transaction and in `UserService.changePassword`.
+- [x] Add `POST auth/refresh` (200, throttled, Swagger, `@TooManyRequests()`); make `logout` read the refresh cookie and revoke its family.
+- [x] Update the "Auth" section note "No session revocation yet" in `apps/api/CLAUDE.md` in Phase E, not here.
 
 **Definition of Done:** All e2e tests above pass; existing auth, rate-limiting and password-recovery e2e suites still pass.
 
