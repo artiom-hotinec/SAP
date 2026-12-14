@@ -11,8 +11,8 @@ import type { DbService } from './../src/db/db.service.js';
 /**
  * E2E contract for rate limiting on the auth routes (written first, TDD).
  *
- * The six public auth routes (`register`, `login`, `confirm-email`,
- * `resend-confirmation`, `forgot-password`, `reset-password`) each have their
+ * The seven public auth routes (`register`, `login`, `confirm-email`,
+ * `resend-confirmation`, `forgot-password`, `reset-password`, `refresh`) each have their
  * own per-IP bucket (60 s window). Past the limit the API answers
  *   429 { type: 'too-many-requests' } with a `Retry-After` header.
  * `GET /auth/session`, `POST /auth/logout` and every other controller are
@@ -73,6 +73,13 @@ const ROUTES: Route[] = [
     name: 'reset-password',
     path: '/auth/reset-password',
     body: () => ({ token: 'not-a-real-token', password: PASSWORD }),
+  },
+  // No cookie: answers 401 until the limit, then 429. Refresh tokens are
+  // covered in refresh-token.e2e-spec.ts.
+  {
+    name: 'refresh',
+    path: '/auth/refresh',
+    body: () => ({}),
   },
 ];
 
@@ -243,6 +250,16 @@ describe('Rate limiting on the auth routes (e2e)', () => {
         expect(res.status).not.toBe(429);
       },
     );
+
+    it('keeps login open after refresh is exhausted (own bucket, no account bucket)', async () => {
+      const ip = uniqueIp();
+      const refresh = ROUTES.find((r) => r.name === 'refresh')!;
+      await hitUntilThrottled(refresh, ip);
+
+      const res = await hit(login, ip);
+
+      expect(res.status).not.toBe(429);
+    });
 
     it('never throttles GET /auth/session', async () => {
       const ip = uniqueIp();
