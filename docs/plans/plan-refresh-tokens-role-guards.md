@@ -115,13 +115,13 @@ Both are missing.
 **Impacts:** Frontend
 **Tasks:**
 
-- [ ] Regenerate the orval client from the running API (new `refresh` route, `role` on the session, 403 type); check `apps/web` builds.
-- [ ] Add the single-flight refresh interceptor to `shared/api/api-instance.ts` (decision 9); on failure clear the query cache and go to `ROUTES.signIn`. No retry loop: one retry per request.
-- [ ] Verify `proxy.ts` needs no change (the access cookie lives as long as the refresh one, decision 5). Add a short comment there saying why.
-- [ ] Handle 403 `forbidden-role`: a generic "no access" state instead of a broken page (no new design; reuse the existing error pattern, check `apps/web/CLAUDE.md`).
-- [ ] Add a "Sign out everywhere" button that calls `auth/logout-all` and lands on `ROUTES.signIn`.
-- [ ] Hide navigation entries the role cannot open (read the role from the session query, per FSD place it in `entities/session` or wherever the session already lives). UI hiding is cosmetic; the API is the enforcement.
-- [ ] Browser check with Playwright MCP as `test@gmail.com` / `1234`: shorten `ACCESS_TOKEN_TTL_MINUTES` to a few seconds locally, confirm a page keeps working after expiry, then sign out and confirm both cookies are gone. Do not create users.
+- [x] Regenerate the orval client from the running API (new `refresh` route, `role` on the session, 403 type); check `apps/web` builds.
+- [x] Add the single-flight refresh interceptor to `shared/api/api-instance.ts` (decision 9); on failure clear the query cache and go to `ROUTES.signIn`. No retry loop: one retry per request.
+- [x] Verify `proxy.ts` needs no change (the access cookie lives as long as the refresh one, decision 5). Add a short comment there saying why.
+- [x] Handle 403 `forbidden-role`: a generic "no access" state instead of a broken page (no new design; reuse the existing error pattern, check `apps/web/CLAUDE.md`).
+- [x] Add a "Sign out everywhere" button that calls `auth/logout-all` and lands on `ROUTES.signIn`.
+- [x] Hide navigation entries the role cannot open (read the role from the session query, per FSD place it in `entities/session` or wherever the session already lives). UI hiding is cosmetic; the API is the enforcement.
+- [x] Browser check with Playwright MCP as `test@gmail.com` / `1234`: shorten `ACCESS_TOKEN_TTL_MINUTES` to a few seconds locally, confirm a page keeps working after expiry, then sign out and confirm both cookies are gone. Do not create users. Done with an invalid `access-token` cookie instead (the TTL is whole minutes): one `/auth/refresh`, every retry 200; "Sign out everywhere" cleared both cookies. The `test@gmail.com` password in this dev DB is not `1234`.
 
 **Definition of Done:** An expired access token is renewed transparently; a failed refresh lands on sign-in; the web build passes.
 
