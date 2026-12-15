@@ -17,7 +17,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { CookieService } from './cookie.service.js';
+import { CookieService } from './cookies/cookie.service.js';
 import { AuthService } from './auth.service.js';
 import {
   ConfirmEmailBodyDto,
@@ -29,11 +29,11 @@ import {
   SignUpBodyDto,
   SignUpResponseDto,
 } from './dto.js';
-import { SessionInfo } from './session-info.decorator.js';
-import { AuthGuard } from './auth.guard.js';
-import { AuthThrottlerGuard } from './auth-throttler.guard.js';
+import { SessionInfo } from './decorators/session-info.decorator.js';
+import { AuthGuard } from './guards/auth.guard.js';
+import { AuthThrottlerGuard } from './guards/auth-throttler.guard.js';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
-import { readCookie } from './read-cookie.js';
+import { readCookie } from './cookies/read-cookie.js';
 
 const MINUTE = 60_000;
 

@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Response } from 'express';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Env } from '../config/env.validation.js';
+import type { Env } from '../../config/env.validation.js';
 import { CookieService } from './cookie.service.js';
 
 const DAY_MS = 86_400_000;

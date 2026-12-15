@@ -2,8 +2,8 @@ import { Test } from '@nestjs/testing';
 import { Controller, Get, INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
-import { Prisma } from './../src/generated/prisma/client.js';
+import { AppModule } from '../src/app.module.js';
+import { Prisma } from '../src/generated/prisma/client.js';
 
 /**
  * E2E contract for the global Prisma exception filter.

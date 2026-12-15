@@ -8,9 +8,9 @@ import {
 import { StatisticsService } from './statistics.service.js';
 import { ApiOkResponse, ApiForbiddenResponse } from '@nestjs/swagger';
 import { StatisticsDto } from './dto.js';
-import { AuthGuard } from '../auth/auth.guard.js';
-import { Roles } from '../auth/roles.decorator.js';
-import { RolesGuard } from '../auth/roles.guard.js';
+import { AuthGuard } from '../auth/guards/auth.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { UserRole } from '../generated/prisma/enums.js';
 
 @Controller('statistics')

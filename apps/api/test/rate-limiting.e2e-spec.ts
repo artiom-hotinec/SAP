@@ -5,8 +5,8 @@ import request from 'supertest';
 import { vi } from 'vitest';
 import { FakeMailService } from './helpers/fake-mail.js';
 import { createVerifiedUser } from './helpers/verified-user.js';
-import { configureApp } from './../src/common/configure-app.js';
-import type { DbService } from './../src/db/db.service.js';
+import { configureApp } from '../src/common/configure-app.js';
+import type { DbService } from '../src/db/db.service.js';
 
 /**
  * E2E contract for rate limiting on the auth routes (written first, TDD).
@@ -111,9 +111,9 @@ async function createApp(env: { THROTTLE_ENABLED: 'true' | 'false' }) {
   process.env.TRUST_PROXY_HOPS = '1';
   vi.resetModules();
 
-  const { AppModule } = await import('./../src/app.module.js');
-  const { MailService } = await import('./../src/mail/mail.service.js');
-  const { DbService } = await import('./../src/db/db.service.js');
+  const { AppModule } = await import('../src/app.module.js');
+  const { MailService } = await import('../src/mail/mail.service.js');
+  const { DbService } = await import('../src/db/db.service.js');
 
   const fakeMail = new FakeMailService();
   const moduleFixture = await Test.createTestingModule({

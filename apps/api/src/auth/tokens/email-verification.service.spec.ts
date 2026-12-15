@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
-import type { DbService } from '../db/db.service.js';
-import { PasswordResetService } from './password-reset.service.js';
+import type { DbService } from '../../db/db.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
 
-const NOW = new Date('2026-12-08T12:00:00.000Z');
-const HOUR_MS = 60 * 60 * 1000;
+const NOW = new Date('2026-12-04T12:00:00.000Z');
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const sha256 = (value: string) =>
   createHash('sha256').update(value).digest('hex');
@@ -18,6 +18,8 @@ type TokenRow = {
   usedAt: Date | null;
 };
 
+type UserRow = { id: string; emailVerifiedAt: Date | null };
+
 type TokenWhere = {
   tokenHash?: string;
   userId?: string;
@@ -29,7 +31,7 @@ type TokenWhere = {
  * In-memory stand-in for the part of `DbService` the service uses, so the
  * tests assert on what is stored, not on which calls were made.
  */
-const createFakeDb = () => {
+const createFakeDb = (users: UserRow[]) => {
   const tokens: TokenRow[] = [];
   let nextId = 1;
 
@@ -40,7 +42,7 @@ const createFakeDb = () => {
     (where.expiresAt === undefined || row.expiresAt > where.expiresAt.gt);
 
   const db = {
-    passwordResetToken: {
+    emailVerificationToken: {
       create: ({
         data,
       }: {
@@ -85,23 +87,42 @@ const createFakeDb = () => {
         return Promise.resolve({ count: rows.length });
       },
     },
+    user: {
+      update: ({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: { emailVerifiedAt: Date };
+      }) => {
+        const user = users.find((u) => u.id === where.id);
+        if (!user) return Promise.reject(new Error('user not found'));
+        user.emailVerifiedAt = data.emailVerifiedAt;
+        return Promise.resolve(user);
+      },
+    },
     $transaction: <T>(fn: (tx: unknown) => Promise<T>) => fn(db),
   };
 
   return { db: db as unknown as DbService, tokens };
 };
 
-describe('PasswordResetService', () => {
+describe('EmailVerificationService', () => {
+  let users: UserRow[];
   let tokens: TokenRow[];
-  let service: PasswordResetService;
+  let service: EmailVerificationService;
 
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const fake = createFakeDb();
+    users = [
+      { id: 'user-1', emailVerifiedAt: null },
+      { id: 'user-2', emailVerifiedAt: null },
+    ];
+    const fake = createFakeDb(users);
     tokens = fake.tokens;
-    service = new PasswordResetService(fake.db);
+    service = new EmailVerificationService(fake.db);
   });
 
   afterEach(() => {
@@ -130,11 +151,11 @@ describe('PasswordResetService', () => {
       expect(JSON.stringify(tokens)).not.toContain(raw);
     });
 
-    it('makes the token valid for 1 hour', async () => {
+    it('makes the token valid for 24 hours', async () => {
       await service.issue('user-1');
 
       expect(tokens[0].userId).toBe('user-1');
-      expect(tokens[0].expiresAt.getTime()).toBe(NOW.getTime() + HOUR_MS);
+      expect(tokens[0].expiresAt.getTime()).toBe(NOW.getTime() + DAY_MS);
       expect(tokens[0].usedAt).toBeNull();
     });
 
@@ -151,7 +172,7 @@ describe('PasswordResetService', () => {
       const other = await service.issue('user-2');
       await service.issue('user-1');
 
-      await expect(service.consume(other)).resolves.toBe('user-2');
+      await expect(service.consume(other)).resolves.toBeUndefined();
     });
 
     it('does not change the usedAt of an already used token', async () => {
@@ -201,12 +222,14 @@ describe('PasswordResetService', () => {
   });
 
   describe('consume', () => {
-    it('returns the id of the token owner and marks the token used', async () => {
+    it('marks the token used and the user verified', async () => {
       const raw = await service.issue('user-1');
 
-      await expect(service.consume(raw)).resolves.toBe('user-1');
+      await service.consume(raw);
 
       expect(tokens[0].usedAt).toEqual(NOW);
+      expect(users[0].emailVerifiedAt).toEqual(NOW);
+      expect(users[1].emailVerifiedAt).toBeNull();
     });
 
     it('works only once', async () => {
@@ -222,7 +245,7 @@ describe('PasswordResetService', () => {
     it('rejects an expired token', async () => {
       const raw = await service.issue('user-1');
 
-      vi.setSystemTime(new Date(NOW.getTime() + HOUR_MS + 1000));
+      vi.setSystemTime(new Date(NOW.getTime() + DAY_MS + 1000));
 
       await expect(service.consume(raw)).rejects.toBeInstanceOf(
         BadRequestException,
@@ -232,9 +255,9 @@ describe('PasswordResetService', () => {
     it('accepts a token just before it expires', async () => {
       const raw = await service.issue('user-1');
 
-      vi.setSystemTime(new Date(NOW.getTime() + HOUR_MS - 1000));
+      vi.setSystemTime(new Date(NOW.getTime() + DAY_MS - 1000));
 
-      await expect(service.consume(raw)).resolves.toBe('user-1');
+      await expect(service.consume(raw)).resolves.toBeUndefined();
     });
 
     it('rejects an unknown token', async () => {
@@ -245,17 +268,15 @@ describe('PasswordResetService', () => {
       );
     });
 
-    it('does not mark any token used when the token is rejected', async () => {
-      await service.issue('user-1');
-
+    it('does not verify the user when the token is rejected', async () => {
       await service.consume('not-a-real-token').catch(() => {});
 
-      expect(tokens.every((t) => t.usedAt === null)).toBe(true);
+      expect(users.every((u) => u.emailVerifiedAt === null)).toBe(true);
     });
 
     it('fails with the same error for expired, used and unknown tokens', async () => {
       const expired = await service.issue('user-1');
-      vi.setSystemTime(new Date(NOW.getTime() + HOUR_MS + 1000));
+      vi.setSystemTime(new Date(NOW.getTime() + DAY_MS + 1000));
 
       const used = await service.issue('user-2');
       await service.consume(used);

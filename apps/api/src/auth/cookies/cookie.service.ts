@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CookieOptions, Response } from 'express';
-import { Env } from '../config/env.validation.js';
+import { Env } from '../../config/env.validation.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000; // 86_400_000
 

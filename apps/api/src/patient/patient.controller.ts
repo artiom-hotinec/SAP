@@ -24,15 +24,15 @@ import {
   ApiProduces,
   ApiResponse,
 } from '@nestjs/swagger';
-import { AuthGuard } from '../auth/auth.guard.js';
-import { Roles } from '../auth/roles.decorator.js';
-import { RolesGuard } from '../auth/roles.guard.js';
+import { AuthGuard } from '../auth/guards/auth.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { UserRole } from '../generated/prisma/enums.js';
 import { PatientQueryDto } from './dto/PatientQueryDto.js';
 import { PatientDto } from './dto/PatientDto.js';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PatientService } from './patient.service.js';
-import { SessionInfo } from '../auth/session-info.decorator.js';
+import { SessionInfo } from '../auth/decorators/session-info.decorator.js';
 import { GetSessionInfoDto } from '../auth/dto.js';
 import { CreatePatientDto } from './dto/CreatePatientDto.js';
 import { PatientStatsDto } from './dto/PatientStatsDto.js';

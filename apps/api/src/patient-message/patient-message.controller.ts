@@ -7,9 +7,9 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { AuthGuard } from '../auth/auth.guard.js';
-import { Roles } from '../auth/roles.decorator.js';
-import { RolesGuard } from '../auth/roles.guard.js';
+import { AuthGuard } from '../auth/guards/auth.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { UserRole } from '../generated/prisma/enums.js';
 import { PatientMessageService } from './patient-message.service.js';
 import { CreatePatientMessageDto, PatientMessageDto } from './dto.js';
@@ -19,7 +19,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
 } from '@nestjs/swagger';
-import { SessionInfo } from '../auth/session-info.decorator.js';
+import { SessionInfo } from '../auth/decorators/session-info.decorator.js';
 import { GetSessionInfoDto } from '../auth/dto.js';
 
 @Controller('patients/:patientId/messages')

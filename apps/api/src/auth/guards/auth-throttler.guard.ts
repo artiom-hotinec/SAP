@@ -12,7 +12,7 @@ import {
   ThrottlerRequest,
   ThrottlerStorage,
 } from '@nestjs/throttler';
-import { Env } from '../config/env.validation.js';
+import { Env } from '../../config/env.validation.js';
 import type {
   ThrottlerLimitDetail,
   ThrottlerModuleOptions,

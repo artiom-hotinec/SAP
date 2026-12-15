@@ -12,13 +12,13 @@ import { PasswordService } from '../password/password.service.js';
 import {
   EmailVerificationService,
   RESEND_COOLDOWN_MS,
-} from './email-verification.service.js';
+} from './tokens/email-verification.service.js';
 import { MailSendError, MailService } from '../mail/mail.service.js';
 import { ConfigService } from '@nestjs/config';
 import { Env } from '../config/env.validation.js';
 import { confirmEmailTemplate } from '../mail/templates/confirm-email.js';
 import { assertValidPassword } from './password-rule.js';
-import { PasswordResetService } from './password-reset.service.js';
+import { PasswordResetService } from './tokens/password-reset.service.js';
 import { resetPasswordTemplate } from '../mail/templates/reset-password.js';
 import { DbService } from '../db/db.service.js';
 import { passwordChangedTemplate } from '../mail/templates/password-changed.js';

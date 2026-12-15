@@ -9,7 +9,7 @@
 2FA does not exist. What it builds on:
 
 - `AuthService.signIn` checks the password and `emailVerifiedAt`, then issues the access JWT (`{ id, email, role }`, 15 min) and a rotating refresh token. `POST /auth/login` returns an empty 200 and `CookieService.setSession` sets the `access-token` and `refresh-token` cookies. There is no step between "password correct" and "session issued".
-- `src/auth/token.helper.ts` has `generateRawToken` / `hashToken` (32 random bytes, SHA-256), already used by the email, reset and refresh tokens.
+- `src/auth/tokens/token.helper.ts` has `generateRawToken` / `hashToken` (32 random bytes, SHA-256), already used by the email, reset and refresh tokens.
 - `RefreshTokenService.revokeAllForUser(userId, tx?)` exists; `reset-password`, `change-password` and `logout-all` already use it.
 - Rate limiting: `AuthThrottlerGuard` with a per-address `default` bucket and a per-email `account` bucket (the controller skips `account` except on login). Counters are in memory.
 - Mail: `MailService` plus templates in `src/mail/templates/` (`password-changed.ts` is the model for "security notice" mails). Mailpit is the dev catcher.
@@ -76,7 +76,7 @@
   - `RecoveryCode` (`id`, `userId` FK cascade, `codeHash` unique, `usedAt?`, `createdAt`, index on `userId`);
   - `TwoFactorChallenge` (decision 10, index on `userId`).
 - [ ] Add `TOTP_ENCRYPTION_KEY` (required, base64 decoding to exactly 32 bytes) and `TOTP_ISSUER` (default `SAP`) to `env.validation.ts` and `.env.example`; extend `env.validation.spec.ts` (missing key, wrong length, valid key). Add a fixed test key wherever the e2e env is set up.
-- [ ] Tests first, then `src/auth/secret-box.ts` (`encrypt` / `decrypt`, AES-256-GCM, `v1:` prefix): round trip, different ciphertext for the same input (random IV), tampered ciphertext or tag throws, wrong key throws.
+- [ ] Tests first, then `src/auth/tokens/secret-box.ts` (`encrypt` / `decrypt`, AES-256-GCM, `v1:` prefix): round trip, different ciphertext for the same input (random IV), tampered ciphertext or tag throws, wrong key throws.
 - [ ] Tests first, then `src/two-factor/two-factor.service.ts` (module `TwoFactorModule`, sibling of `refresh-token/`):
   - `beginSetup(userId)` stores an unconfirmed secret and returns URI, secret, QR data URL; refuses when already confirmed;
   - `confirm(userId, code)` enables, returns 10 recovery codes (hashes stored);

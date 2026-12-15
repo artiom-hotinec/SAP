@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { DbService } from '../db/db.service.js';
+import { DbService } from '../../db/db.service.js';
 import { generateRawToken, hashToken } from './token.helper.js';
-import { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../../generated/prisma/client.js';
 
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 

@@ -6,9 +6,9 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
-import { CookieService } from './cookie.service.js';
-import type { GetSessionInfoDto } from './dto.js';
-import { Env } from '../config/env.validation.js';
+import { CookieService } from '../cookies/cookie.service.js';
+import type { GetSessionInfoDto } from '../dto.js';
+import { Env } from '../../config/env.validation.js';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
