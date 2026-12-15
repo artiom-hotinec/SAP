@@ -121,7 +121,7 @@ Both are missing.
 - [x] Handle 403 `forbidden-role`: a generic "no access" state instead of a broken page (no new design; reuse the existing error pattern, check `apps/web/CLAUDE.md`).
 - [x] Add a "Sign out everywhere" button that calls `auth/logout-all` and lands on `ROUTES.signIn`.
 - [x] Hide navigation entries the role cannot open (read the role from the session query, per FSD place it in `entities/session` or wherever the session already lives). UI hiding is cosmetic; the API is the enforcement.
-- [x] Browser check with Playwright MCP as `test@gmail.com` / `1234`: shorten `ACCESS_TOKEN_TTL_MINUTES` to a few seconds locally, confirm a page keeps working after expiry, then sign out and confirm both cookies are gone. Do not create users. Done with an invalid `access-token` cookie instead (the TTL is whole minutes): one `/auth/refresh`, every retry 200; "Sign out everywhere" cleared both cookies. The `test@gmail.com` password in this dev DB is not `1234`.
+- [x] Browser check with Playwright MCP as `test@gmail.com` / `123456789`: shorten `ACCESS_TOKEN_TTL_MINUTES` to a few seconds locally, confirm a page keeps working after expiry, then sign out and confirm both cookies are gone. Do not create users. Done with an invalid `access-token` cookie instead (the TTL is whole minutes): one `/auth/refresh`, every retry 200; "Sign out everywhere" cleared both cookies. The dev DB password for `test@gmail.com` is `123456789` (fixed in `CLAUDE.md`).
 
 **Definition of Done:** An expired access token is renewed transparently; a failed refresh lands on sign-in; the web build passes.
 

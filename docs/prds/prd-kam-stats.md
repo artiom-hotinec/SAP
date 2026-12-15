@@ -56,7 +56,7 @@ Let providers see a patient's KAM device therapy stats (usage, blood oxygen, hea
 - Frontend: `apps/web` (Next.js 16, React 19, Tailwind 4), Feature-Sliced Design per `apps/web/CLAUDE.md`, read `apps/web/AGENTS.md` first. There is no chart library in the project, so the choice (own SVG or a library) is made in the plan and justified by bundle size and accessibility.
 - The browser talks only to `apps/web`; `/api/*` is proxied and uses the httpOnly `access-token` cookie.
 - API e2e tests hit the real dev database and must run with only `DATABASE_URL` set (a `JWT_SECRET` in the environment makes auth return 401). Each spec removes the rows it creates.
-- Manual browser checks use only the existing user `test@gmail.com` / `1234`; no other users are created. That user needs a Provider row and a patient with sessions (the seed script).
+- Manual browser checks use only the existing user `test@gmail.com` / `123456789`; no other users are created. That user needs a Provider row and a patient with sessions (the seed script).
 - The Figma file key is `FIGMA_FILE_KEY` in `.env`; `FIGMA_API_TOKEN` is never printed.
 - The storage layout, sampling interval and retention of per-session measurements are decided in the plan; see the open questions.
 
