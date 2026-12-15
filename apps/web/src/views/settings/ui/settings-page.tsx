@@ -1,5 +1,6 @@
 import { UiPageTitle } from '@/shared/ui/ui-page-title';
 import { AccountSection } from './account-section';
+import { SignOutAllCard } from './sign-out-all-card';
 import { UrgentEmailCard } from './urgent-email-card';
 
 export function SettingsPage() {
@@ -8,6 +9,7 @@ export function SettingsPage() {
       <UiPageTitle>Settings</UiPageTitle>
       <div className="mt-6 flex flex-col gap-6">
         <AccountSection />
+        <SignOutAllCard />
         <UrgentEmailCard />
       </div>
     </div>

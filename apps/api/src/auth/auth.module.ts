@@ -13,6 +13,7 @@ import { MailModule } from '../mail/mail.module.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { accountTracker } from './account-tracker.js';
+import { RefreshTokenModule } from '../refresh-token/refresh-token.module.js';
 
 const MINUTE = 60_000;
 
@@ -22,6 +23,7 @@ const MINUTE = 60_000;
     MailModule,
     PasswordModule,
     UserModule,
+    RefreshTokenModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => {
@@ -49,7 +51,6 @@ const MINUTE = 60_000;
         // secret: process.env.JWT_SECRET,
         // secret: resolve(__dirname, '../../../../.env'),
         secret: config.get('JWT_SECRET', { infer: true }),
-        signOptions: { expiresIn: '1d' }, // jwt will be valid 1 day
       }),
     }),
   ],

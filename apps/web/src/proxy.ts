@@ -12,6 +12,11 @@ const AUTH_PATHS: string[] = [ROUTES.signIn, ROUTES.forgotPassword];
 /**
  * Optimistic auth redirects. Only checks that the auth cookie exists; the API
  * remains the source of truth and validates the token on every request.
+ *
+ * The `access-token` cookie lives as long as the refresh token (7 days), while
+ * the JWT inside expires after 15 minutes. That is deliberate: if the cookie
+ * died with the JWT, every navigation after 15 minutes would redirect to
+ * sign-in before the client's 401 handler could refresh the session.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

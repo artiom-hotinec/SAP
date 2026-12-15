@@ -29,6 +29,16 @@ if (!user.emailVerifiedAt) {
   });
 }
 
+// Every clinical route is limited by role (see the access matrix in
+// apps/api/CLAUDE.md), and registration creates a PATIENT. The test user is a
+// PROVIDER; a SUPER_ADMIN could not open the patient pages.
+if (user.role !== 'PROVIDER') {
+  await db.user.update({
+    where: { id: user.id },
+    data: { role: 'PROVIDER' },
+  });
+}
+
 // The provider name is shown in the patients list and on the patient page.
 if (!user.firstName && !user.lastName) {
   await db.user.update({

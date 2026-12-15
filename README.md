@@ -10,7 +10,7 @@ npm-workspaces monorepo with a Next.js frontend and a NestJS backend.
 | `apps/api` | NestJS 12 backend (ESM, Prisma, Vitest)                       |
 | `docs`     | Project documentation                                         |
 
-The browser only talks to `apps/web`. Next rewrites `/api/*` to the API (`API_URL`, default `http://localhost:3003`), so requests are same-origin and the API's httpOnly `access-token` cookie works.
+The browser only talks to `apps/web`. Next rewrites `/api/*` to the API (`API_URL`, default `http://localhost:3003`), so requests are same-origin and the API's httpOnly cookies work (`access-token`, a 15-min JWT, and `refresh-token`, 7 days; the web client renews the session on 401 via `POST /auth/refresh`).
 
 See `apps/web/CLAUDE.md` and `apps/api/CLAUDE.md` for per-app details.
 

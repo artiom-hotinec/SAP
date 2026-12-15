@@ -94,6 +94,21 @@ export class Env {
   @IsInt()
   @Min(0)
   TRUST_PROXY_HOPS: number = 0;
+
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  ACCESS_TOKEN_TTL_MINUTES: number = 15;
+
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  REFRESH_TOKEN_TTL_DAYS: number = 7;
+
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  REFRESH_FAMILY_MAX_DAYS: number = 30;
 }
 
 export function validateEnv(config: Record<string, string | undefined>): Env {
@@ -101,11 +116,25 @@ export function validateEnv(config: Record<string, string | undefined>): Env {
 
   const errors = validateSync(env);
 
-  if (errors.length > 0) {
-    const lines = errors.map(
-      (e) =>
-        `  - ${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`,
+  const lines = errors.map(
+    (e) =>
+      `  - ${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`,
+  );
+
+  // Cross-field rule, checked only when both values are valid on their own.
+  // A cap shorter than one refresh token would make every refresh fail.
+  const invalid = new Set(errors.map((e) => e.property));
+  if (
+    !invalid.has('REFRESH_TOKEN_TTL_DAYS') &&
+    !invalid.has('REFRESH_FAMILY_MAX_DAYS') &&
+    env.REFRESH_FAMILY_MAX_DAYS < env.REFRESH_TOKEN_TTL_DAYS
+  ) {
+    lines.push(
+      '  - REFRESH_FAMILY_MAX_DAYS: must be >= REFRESH_TOKEN_TTL_DAYS',
     );
+  }
+
+  if (lines.length > 0) {
     throw new Error(`Invalid environment configuration:\n${lines.join('\n')}`);
   }
 

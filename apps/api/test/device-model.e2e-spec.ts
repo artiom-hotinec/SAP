@@ -4,10 +4,14 @@ import cookieParser from 'cookie-parser';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import type { UserRole } from './../src/generated/prisma/enums.js';
 import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
 import type { DeviceModelDto } from './../src/device/dto.js';
-import { createVerifiedUser } from './helpers/verified-user.js';
+import {
+  createUserWithRole,
+  createVerifiedUser,
+} from './helpers/verified-user.js';
 
 /**
  * E2E contract for /device-model (see DeviceModelController and
@@ -112,7 +116,7 @@ describe('DeviceModel (e2e)', () => {
     db = app.get(DbService);
 
     const email = `${uniq('user')}@example.com`;
-    await createVerifiedUser(db, email, PASSWORD);
+    await createVerifiedUser(db, email, PASSWORD, 'SUPER_ADMIN');
     created.users.push(
       (await db.user.findUniqueOrThrow({ where: { email } })).id,
     );
@@ -545,5 +549,57 @@ describe('DeviceModel (e2e)', () => {
     it('returns 404 for an unknown model', async () => {
       await patch(randomUUID(), { name: uniq('Renamed') }).expect(404);
     });
+  });
+
+  describe('roles', () => {
+    const roleSession = async (role: UserRole) => {
+      const { id, cookie } = await createUserWithRole(
+        app,
+        db,
+        role,
+        `${uniq('role')}@example.com`,
+      );
+      created.users.push(id);
+      return cookie;
+    };
+
+    it.each<UserRole>(['PATIENT', 'PROVIDER', 'PORTAL_ADMIN'])(
+      '%s cannot write',
+      async (role) => {
+        const c = await roleSession(role);
+        const calls = [
+          () =>
+            http()
+              .post('/device-model')
+              .send({ name: uniq('Model') }),
+          () => http().patch(`/device-model/${randomUUID()}`).send({}),
+        ];
+
+        for (const send of calls) {
+          const res = await send().set('Cookie', c).expect(403);
+          expect(res.body).toMatchObject({ type: 'forbidden-role' });
+        }
+      },
+    );
+
+    it('rejects a PATIENT on read', async () => {
+      const c = await roleSession('PATIENT');
+
+      await http()
+        .get(`/device-model/${gtin14()}`)
+        .set('Cookie', c)
+        .expect(403);
+    });
+
+    it.each<UserRole>(['PROVIDER', 'PORTAL_ADMIN', 'SUPER_ADMIN'])(
+      'lets a %s read a model',
+      async (role) => {
+        const gtin = gtin14();
+        await createModel({ gtin });
+        const c = await roleSession(role);
+
+        await http().get(`/device-model/${gtin}`).set('Cookie', c).expect(200);
+      },
+    );
   });
 });

@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { UserRole } from '../generated/prisma/enums.js';
 
 export class SignUpBodyDto {
   @ApiProperty({
@@ -40,6 +41,9 @@ export class GetSessionInfoDto {
 
   @ApiProperty()
   email: string;
+
+  @ApiProperty({ enum: UserRole })
+  role: UserRole;
 
   @ApiProperty()
   iat: number;

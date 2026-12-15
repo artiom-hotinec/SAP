@@ -7,8 +7,11 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiResponse } from '@nestjs/swagger';
+import { ApiResponse, ApiForbiddenResponse } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import {
   AddDeviceModelItemDto,
   DeviceModelDto,
@@ -18,7 +21,11 @@ import { DeviceModelService } from './device-model.service.js';
 import { GtinPipe } from './gtin.pipe.js';
 
 @Controller('device-model')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(UserRole.PROVIDER, UserRole.PORTAL_ADMIN, UserRole.SUPER_ADMIN)
+@ApiForbiddenResponse({
+  description: 'The role is not allowed (forbidden-role)',
+})
 export class DeviceModelController {
   constructor(private deviceModelService: DeviceModelService) {}
 
@@ -32,6 +39,7 @@ export class DeviceModelController {
     return this.deviceModelService.getDeviceModelByGtin(gtin);
   }
 
+  @Roles(UserRole.SUPER_ADMIN)
   @Post()
   @ApiResponse({
     type: DeviceModelDto,
@@ -42,6 +50,7 @@ export class DeviceModelController {
     return this.deviceModelService.createDeviceModel(body);
   }
 
+  @Roles(UserRole.SUPER_ADMIN)
   @Patch(':id')
   @ApiResponse({
     type: DeviceModelDto,

@@ -6,12 +6,19 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { StatisticsService } from './statistics.service.js';
-import { ApiOkResponse } from '@nestjs/swagger';
+import { ApiOkResponse, ApiForbiddenResponse } from '@nestjs/swagger';
 import { StatisticsDto } from './dto.js';
 import { AuthGuard } from '../auth/auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { UserRole } from '../generated/prisma/enums.js';
 
 @Controller('statistics')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(UserRole.PROVIDER, UserRole.PORTAL_ADMIN, UserRole.SUPER_ADMIN)
+@ApiForbiddenResponse({
+  description: 'The role is not allowed (forbidden-role)',
+})
 export class StatisticsController {
   constructor(private statisticsService: StatisticsService) {}
 

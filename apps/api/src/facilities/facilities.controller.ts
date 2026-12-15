@@ -10,7 +10,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { FacilitiesService } from './facilities.service.js';
-import { ApiCreatedResponse, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import {
   AddFacilityItemDto,
   FacilitiesQueryDto,
@@ -18,9 +22,16 @@ import {
   UpdateFacilityItemDto,
 } from './dto.js';
 import { AuthGuard } from '../auth/auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { UserRole } from '../generated/prisma/enums.js';
 
 @Controller('facilities')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(UserRole.SUPER_ADMIN)
+@ApiForbiddenResponse({
+  description: 'The role is not allowed (forbidden-role)',
+})
 export class FacilitiesController {
   constructor(private facilitiesService: FacilitiesService) {}
 

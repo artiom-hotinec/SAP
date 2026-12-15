@@ -1,11 +1,18 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard.js';
-import { ApiResponse } from '@nestjs/swagger';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { UserRole } from '../generated/prisma/enums.js';
+import { ApiResponse, ApiForbiddenResponse } from '@nestjs/swagger';
 import { ProviderDto, ProvidersQueryDto } from './dto.js';
 import { ProvidersService } from './providers.service.js';
 
 @Controller('providers')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(UserRole.PROVIDER, UserRole.PORTAL_ADMIN, UserRole.SUPER_ADMIN)
+@ApiForbiddenResponse({
+  description: 'The role is not allowed (forbidden-role)',
+})
 export class ProvidersController {
   constructor(private providersService: ProvidersService) {}
 

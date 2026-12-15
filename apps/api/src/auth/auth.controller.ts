@@ -5,15 +5,18 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { CookieService } from './cookie.service.js';
 import { AuthService } from './auth.service.js';
 import {
@@ -30,6 +33,7 @@ import { SessionInfo } from './session-info.decorator.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthThrottlerGuard } from './auth-throttler.guard.js';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { readCookie } from './read-cookie.js';
 
 const MINUTE = 60_000;
 
@@ -69,12 +73,12 @@ export class AuthController {
     @Body() body: SignInBodyDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { accessToken } = await this.authService.signIn(
+    const { accessToken, refreshToken } = await this.authService.signIn(
       body.email,
       body.password,
     );
 
-    this.cookieService.setToken(res, accessToken);
+    this.cookieService.setSession(res, { accessToken, refreshToken });
   }
 
   @Post('logout')
@@ -82,8 +86,12 @@ export class AuthController {
   @ApiOkResponse()
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard)
-  signOut(@Res({ passthrough: true }) res: Response) {
-    this.cookieService.removeToken(res);
+  async signOut(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.authService.signOut(readCookie(req, CookieService.refreshKey));
+    this.cookieService.clearSession(res);
   }
 
   @Get('session')
@@ -130,5 +138,40 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   resetPassword(@Body() body: ResetPasswordBodyDto) {
     return this.authService.resetPassword(body.token, body.password);
+  }
+
+  @Post('refresh')
+  @Throttle({ default: { limit: 30, ttl: MINUTE } })
+  @TooManyRequests()
+  @ApiOkResponse()
+  @ApiUnauthorizedResponse()
+  @HttpCode(HttpStatus.OK)
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    try {
+      const raw = readCookie(req, CookieService.refreshKey);
+      if (!raw) throw new UnauthorizedException();
+      const tokens = await this.authService.refresh(raw);
+      this.cookieService.setSession(res, tokens);
+    } catch (e) {
+      this.cookieService.clearSession(res);
+      throw e;
+    }
+  }
+
+  @Post('logout-all')
+  @SkipThrottle()
+  @ApiOkResponse()
+  @ApiUnauthorizedResponse()
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
+  async signOutAll(
+    @SessionInfo() session: GetSessionInfoDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.authService.signOutAll(session.id);
+    this.cookieService.clearSession(res);
   }
 }

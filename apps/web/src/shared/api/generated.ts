@@ -21,9 +21,20 @@ export interface SignInBodyDto {
   password: string;
 }
 
+export type GetSessionInfoDtoRole =
+  (typeof GetSessionInfoDtoRole)[keyof typeof GetSessionInfoDtoRole];
+
+export const GetSessionInfoDtoRole = {
+  PATIENT: 'PATIENT',
+  PROVIDER: 'PROVIDER',
+  PORTAL_ADMIN: 'PORTAL_ADMIN',
+  SUPER_ADMIN: 'SUPER_ADMIN',
+} as const;
+
 export interface GetSessionInfoDto {
   id: string;
   email: string;
+  role: GetSessionInfoDtoRole;
   iat: number;
   exp: number;
 }
@@ -46,16 +57,15 @@ export interface ResetPasswordBodyDto {
   password: string;
 }
 
-export type UserDtoUnitsPreference = typeof UserDtoUnitsPreference[keyof typeof UserDtoUnitsPreference];
-
+export type UserDtoUnitsPreference =
+  (typeof UserDtoUnitsPreference)[keyof typeof UserDtoUnitsPreference];
 
 export const UserDtoUnitsPreference = {
   IMPERIAL: 'IMPERIAL',
   METRIC: 'METRIC',
 } as const;
 
-export type UserDtoRole = typeof UserDtoRole[keyof typeof UserDtoRole];
-
+export type UserDtoRole = (typeof UserDtoRole)[keyof typeof UserDtoRole];
 
 export const UserDtoRole = {
   PATIENT: 'PATIENT',
@@ -139,8 +149,8 @@ export interface UpdateFacilityItemDto {
   contactEmail: string;
 }
 
-export type ProviderSortBy = typeof ProviderSortBy[keyof typeof ProviderSortBy];
-
+export type ProviderSortBy =
+  (typeof ProviderSortBy)[keyof typeof ProviderSortBy];
 
 export const ProviderSortBy = {
   providerName: 'providerName',
@@ -164,8 +174,7 @@ export interface ProviderDto {
   dateHired: string | null;
 }
 
-export type DeviceSortBy = typeof DeviceSortBy[keyof typeof DeviceSortBy];
-
+export type DeviceSortBy = (typeof DeviceSortBy)[keyof typeof DeviceSortBy];
 
 export const DeviceSortBy = {
   model: 'model',
@@ -215,8 +224,7 @@ export interface UpdateDeviceModelItemDto {
   gtin?: string;
 }
 
-export type PatientSortBy = typeof PatientSortBy[keyof typeof PatientSortBy];
-
+export type PatientSortBy = (typeof PatientSortBy)[keyof typeof PatientSortBy];
 
 export const PatientSortBy = {
   lastName: 'lastName',
@@ -224,8 +232,8 @@ export const PatientSortBy = {
   unreadMessages: 'unreadMessages',
 } as const;
 
-export type PatientFilterBy = typeof PatientFilterBy[keyof typeof PatientFilterBy];
-
+export type PatientFilterBy =
+  (typeof PatientFilterBy)[keyof typeof PatientFilterBy];
 
 export const PatientFilterBy = {
   allPatients: 'allPatients',
@@ -234,8 +242,7 @@ export const PatientFilterBy = {
   myPatients: 'myPatients',
 } as const;
 
-export type Sex = typeof Sex[keyof typeof Sex];
-
+export type Sex = (typeof Sex)[keyof typeof Sex];
 
 export const Sex = {
   FEMALE: 'FEMALE',
@@ -245,9 +252,9 @@ export const Sex = {
 
 export interface PatientClinicalInfoDto {
   /**
-     * Prescribed pressure in cmH2O (the min of the stored range)
-     * @nullable
-     */
+   * Prescribed pressure in cmH2O (the min of the stored range)
+   * @nullable
+   */
   prescribedPressure: number | null;
   maskFitting: boolean;
   /** @nullable */
@@ -310,15 +317,15 @@ export interface PatientDto {
   /** @nullable */
   clinicalInfo: PatientClinicalInfoDto | null;
   /**
-     * The device assigned to the patient, if any
-     * @nullable
-     */
+   * The device assigned to the patient, if any
+   * @nullable
+   */
   device: PatientDeviceDto | null;
   createdAt: string;
 }
 
-export type PatientStatsRange = typeof PatientStatsRange[keyof typeof PatientStatsRange];
-
+export type PatientStatsRange =
+  (typeof PatientStatsRange)[keyof typeof PatientStatsRange];
 
 export const PatientStatsRange = {
   last: 'last',
@@ -337,8 +344,7 @@ export interface SessionEventDto {
   durationSeconds: number;
 }
 
-export type MetricStatus = typeof MetricStatus[keyof typeof MetricStatus];
-
+export type MetricStatus = (typeof MetricStatus)[keyof typeof MetricStatus];
 
 export const MetricStatus = {
   NORMAL: 'NORMAL',
@@ -419,14 +425,14 @@ export interface RangeSummaryDto {
 
 export interface MetricPairDto {
   /**
-     * KAM average
-     * @nullable
-     */
+   * KAM average
+   * @nullable
+   */
   kam: number | null;
   /**
-     * Sleep-study value; null without a sleep study
-     * @nullable
-     */
+   * Sleep-study value; null without a sleep study
+   * @nullable
+   */
   sleepStudy: number | null;
 }
 
@@ -444,19 +450,19 @@ export interface ComparisonDto {
 export interface PatientStatsDto {
   range: PatientStatsRange;
   /**
-     * range=last: the newest session, or null if the patient has none; null for other ranges
-     * @nullable
-     */
+   * range=last: the newest session, or null if the patient has none; null for other ranges
+   * @nullable
+   */
   session: LastSessionStatsDto | null;
   /**
-     * Set for range=7 and range=30, otherwise null
-     * @nullable
-     */
+   * Set for range=7 and range=30, otherwise null
+   * @nullable
+   */
   summary: RangeSummaryDto | null;
   /**
-     * range=compare: 7-session KAM averages next to the sleep-study values, otherwise null
-     * @nullable
-     */
+   * range=compare: 7-session KAM averages next to the sleep-study values, otherwise null
+   * @nullable
+   */
   comparison: ComparisonDto | null;
 }
 
@@ -536,14 +542,14 @@ export interface UpdatePatientDto {
   providerId?: string;
   clinicalInfo?: UpdatePatientClinicalInfoDto;
   /**
-     * Omitted = unchanged; null = unassign the device; another deviceId = reassign
-     * @nullable
-     */
+   * Omitted = unchanged; null = unassign the device; another deviceId = reassign
+   * @nullable
+   */
   device?: CreatePatientDeviceDto | null;
 }
 
-export type PatientMessageDtoDirection = typeof PatientMessageDtoDirection[keyof typeof PatientMessageDtoDirection];
-
+export type PatientMessageDtoDirection =
+  (typeof PatientMessageDtoDirection)[keyof typeof PatientMessageDtoDirection];
 
 export const PatientMessageDtoDirection = {
   PROVIDER_TO_PATIENT: 'PROVIDER_TO_PATIENT',
@@ -612,6 +618,10 @@ export type AuthControllerResetPassword429 = {
   type?: string;
 };
 
+export type AuthControllerRefresh429 = {
+  type?: string;
+};
+
 export type FacilitiesControllerGetFacilitiesParams = {
   q?: string;
   sortBy?: string;
@@ -643,484 +653,675 @@ export type PatientControllerAddPhotoBody = {
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-
-  export const appControllerGetHello = (
-
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
-      {url: `/`, method: 'GET'
-    },
-      options);
-    }
+export const appControllerGetHello = (
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>({ url: `/`, method: 'GET' }, options);
+};
 
 export const authControllerSignUp = (
-    signUpBodyDto: BodyType<SignUpBodyDto>,
- options?: SecondParameter<typeof createInstance<SignUpResponseDto>>,) => {
-      return createInstance<SignUpResponseDto>(
-      {url: `/auth/register`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: signUpBodyDto
+  signUpBodyDto: BodyType<SignUpBodyDto>,
+  options?: SecondParameter<typeof createInstance<SignUpResponseDto>>,
+) => {
+  return createInstance<SignUpResponseDto>(
+    {
+      url: `/auth/register`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: signUpBodyDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const authControllerSignIn = (
-    signInBodyDto: BodyType<SignInBodyDto>,
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
-      {url: `/auth/login`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: signInBodyDto
+  signInBodyDto: BodyType<SignInBodyDto>,
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>(
+    {
+      url: `/auth/login`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: signInBodyDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const authControllerSignOut = (
-
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
-      {url: `/auth/logout`, method: 'POST'
-    },
-      options);
-    }
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>({ url: `/auth/logout`, method: 'POST' }, options);
+};
 
 export const authControllerGetSessionInfo = (
-
- options?: SecondParameter<typeof createInstance<GetSessionInfoDto>>,) => {
-      return createInstance<GetSessionInfoDto>(
-      {url: `/auth/session`, method: 'GET'
-    },
-      options);
-    }
+  options?: SecondParameter<typeof createInstance<GetSessionInfoDto>>,
+) => {
+  return createInstance<GetSessionInfoDto>(
+    { url: `/auth/session`, method: 'GET' },
+    options,
+  );
+};
 
 export const authControllerConfirmEmail = (
-    confirmEmailBodyDto: BodyType<ConfirmEmailBodyDto>,
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
-      {url: `/auth/confirm-email`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: confirmEmailBodyDto
+  confirmEmailBodyDto: BodyType<ConfirmEmailBodyDto>,
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>(
+    {
+      url: `/auth/confirm-email`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: confirmEmailBodyDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const authControllerResendConfirmationEmail = (
-    resendConfirmationBodyDto: BodyType<ResendConfirmationBodyDto>,
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
-      {url: `/auth/resend-confirmation`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: resendConfirmationBodyDto
+  resendConfirmationBodyDto: BodyType<ResendConfirmationBodyDto>,
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>(
+    {
+      url: `/auth/resend-confirmation`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: resendConfirmationBodyDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const authControllerRequestPasswordReset = (
-    forgotPasswordBodyDto: BodyType<ForgotPasswordBodyDto>,
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
-      {url: `/auth/forgot-password`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: forgotPasswordBodyDto
+  forgotPasswordBodyDto: BodyType<ForgotPasswordBodyDto>,
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>(
+    {
+      url: `/auth/forgot-password`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: forgotPasswordBodyDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const authControllerResetPassword = (
-    resetPasswordBodyDto: BodyType<ResetPasswordBodyDto>,
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
-      {url: `/auth/reset-password`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: resetPasswordBodyDto
+  resetPasswordBodyDto: BodyType<ResetPasswordBodyDto>,
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>(
+    {
+      url: `/auth/reset-password`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: resetPasswordBodyDto,
     },
-      options);
-    }
+    options,
+  );
+};
+
+export const authControllerRefresh = (
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>(
+    { url: `/auth/refresh`, method: 'POST' },
+    options,
+  );
+};
+
+export const authControllerSignOutAll = (
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>(
+    { url: `/auth/logout-all`, method: 'POST' },
+    options,
+  );
+};
 
 export const userControllerGetUser = (
-
- options?: SecondParameter<typeof createInstance<UserDto>>,) => {
-      return createInstance<UserDto>(
-      {url: `/user`, method: 'GET'
-    },
-      options);
-    }
+  options?: SecondParameter<typeof createInstance<UserDto>>,
+) => {
+  return createInstance<UserDto>({ url: `/user`, method: 'GET' }, options);
+};
 
 export const userControllerChangePassword = (
-    changePasswordBodyDto: BodyType<ChangePasswordBodyDto>,
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
-      {url: `/user`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: changePasswordBodyDto
+  changePasswordBodyDto: BodyType<ChangePasswordBodyDto>,
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>(
+    {
+      url: `/user`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: changePasswordBodyDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const statisticsControllerGetStatistics = (
-
- options?: SecondParameter<typeof createInstance<StatisticsDto>>,) => {
-      return createInstance<StatisticsDto>(
-      {url: `/statistics`, method: 'GET'
-    },
-      options);
-    }
+  options?: SecondParameter<typeof createInstance<StatisticsDto>>,
+) => {
+  return createInstance<StatisticsDto>(
+    { url: `/statistics`, method: 'GET' },
+    options,
+  );
+};
 
 export const facilitiesControllerGetFacilities = (
-    params?: FacilitiesControllerGetFacilitiesParams,
- options?: SecondParameter<typeof createInstance<FacilityDto>>,) => {
-      return createInstance<FacilityDto>(
-      {url: `/facilities`, method: 'GET',
-        params
-    },
-      options);
-    }
+  params?: FacilitiesControllerGetFacilitiesParams,
+  options?: SecondParameter<typeof createInstance<FacilityDto>>,
+) => {
+  return createInstance<FacilityDto>(
+    { url: `/facilities`, method: 'GET', params },
+    options,
+  );
+};
 
 export const facilitiesControllerCreateFacility = (
-    addFacilityItemDto: BodyType<AddFacilityItemDto>,
- options?: SecondParameter<typeof createInstance<FacilityDto>>,) => {
-      return createInstance<FacilityDto>(
-      {url: `/facilities`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: addFacilityItemDto
+  addFacilityItemDto: BodyType<AddFacilityItemDto>,
+  options?: SecondParameter<typeof createInstance<FacilityDto>>,
+) => {
+  return createInstance<FacilityDto>(
+    {
+      url: `/facilities`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: addFacilityItemDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const facilitiesControllerUpdateFacility = (
-    id: string,
-    updateFacilityItemDto: BodyType<UpdateFacilityItemDto>,
- options?: SecondParameter<typeof createInstance<FacilityDto>>,) => {
-      return createInstance<FacilityDto>(
-      {url: `/facilities/${id}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateFacilityItemDto
+  id: string,
+  updateFacilityItemDto: BodyType<UpdateFacilityItemDto>,
+  options?: SecondParameter<typeof createInstance<FacilityDto>>,
+) => {
+  return createInstance<FacilityDto>(
+    {
+      url: `/facilities/${id}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateFacilityItemDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const facilitiesControllerDeleteFacility = (
-    id: string,
- options?: SecondParameter<typeof createInstance<FacilityDto>>,) => {
-      return createInstance<FacilityDto>(
-      {url: `/facilities/${id}`, method: 'DELETE'
-    },
-      options);
-    }
+  id: string,
+  options?: SecondParameter<typeof createInstance<FacilityDto>>,
+) => {
+  return createInstance<FacilityDto>(
+    { url: `/facilities/${id}`, method: 'DELETE' },
+    options,
+  );
+};
 
 export const providersControllerGetProviders = (
-    params?: ProvidersControllerGetProvidersParams,
- options?: SecondParameter<typeof createInstance<ProviderDto[]>>,) => {
-      return createInstance<ProviderDto[]>(
-      {url: `/providers`, method: 'GET',
-        params
-    },
-      options);
-    }
+  params?: ProvidersControllerGetProvidersParams,
+  options?: SecondParameter<typeof createInstance<ProviderDto[]>>,
+) => {
+  return createInstance<ProviderDto[]>(
+    { url: `/providers`, method: 'GET', params },
+    options,
+  );
+};
 
 export const providersControllerGetProvider = (
-    id: string,
- options?: SecondParameter<typeof createInstance<ProviderDto>>,) => {
-      return createInstance<ProviderDto>(
-      {url: `/providers/${id}`, method: 'GET'
-    },
-      options);
-    }
+  id: string,
+  options?: SecondParameter<typeof createInstance<ProviderDto>>,
+) => {
+  return createInstance<ProviderDto>(
+    { url: `/providers/${id}`, method: 'GET' },
+    options,
+  );
+};
 
 export const deviceControllerGetAllDevices = (
-    params?: DeviceControllerGetAllDevicesParams,
- options?: SecondParameter<typeof createInstance<DeviceDto[]>>,) => {
-      return createInstance<DeviceDto[]>(
-      {url: `/device`, method: 'GET',
-        params
-    },
-      options);
-    }
+  params?: DeviceControllerGetAllDevicesParams,
+  options?: SecondParameter<typeof createInstance<DeviceDto[]>>,
+) => {
+  return createInstance<DeviceDto[]>(
+    { url: `/device`, method: 'GET', params },
+    options,
+  );
+};
 
 export const deviceControllerCreateDevice = (
-    addDeviceItemDto: BodyType<AddDeviceItemDto>,
- options?: SecondParameter<typeof createInstance<DeviceDto>>,) => {
-      return createInstance<DeviceDto>(
-      {url: `/device`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: addDeviceItemDto
+  addDeviceItemDto: BodyType<AddDeviceItemDto>,
+  options?: SecondParameter<typeof createInstance<DeviceDto>>,
+) => {
+  return createInstance<DeviceDto>(
+    {
+      url: `/device`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: addDeviceItemDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const deviceControllerUpdateDevice = (
-    id: string,
-    updateDeviceItemDto: BodyType<UpdateDeviceItemDto>,
- options?: SecondParameter<typeof createInstance<DeviceDto>>,) => {
-      return createInstance<DeviceDto>(
-      {url: `/device/${id}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateDeviceItemDto
+  id: string,
+  updateDeviceItemDto: BodyType<UpdateDeviceItemDto>,
+  options?: SecondParameter<typeof createInstance<DeviceDto>>,
+) => {
+  return createInstance<DeviceDto>(
+    {
+      url: `/device/${id}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateDeviceItemDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const deviceControllerDeleteDevice = (
-    id: string,
- options?: SecondParameter<typeof createInstance<DeviceDto>>,) => {
-      return createInstance<DeviceDto>(
-      {url: `/device/${id}`, method: 'DELETE'
-    },
-      options);
-    }
+  id: string,
+  options?: SecondParameter<typeof createInstance<DeviceDto>>,
+) => {
+  return createInstance<DeviceDto>(
+    { url: `/device/${id}`, method: 'DELETE' },
+    options,
+  );
+};
 
 export const deviceModelControllerGetDeviceModelByGtin = (
-    gtin: string,
- options?: SecondParameter<typeof createInstance<DeviceModelDto>>,) => {
-      return createInstance<DeviceModelDto>(
-      {url: `/device-model/${gtin}`, method: 'GET'
-    },
-      options);
-    }
+  gtin: string,
+  options?: SecondParameter<typeof createInstance<DeviceModelDto>>,
+) => {
+  return createInstance<DeviceModelDto>(
+    { url: `/device-model/${gtin}`, method: 'GET' },
+    options,
+  );
+};
 
 export const deviceModelControllerCreateDeviceModel = (
-    addDeviceModelItemDto: BodyType<AddDeviceModelItemDto>,
- options?: SecondParameter<typeof createInstance<DeviceModelDto>>,) => {
-      return createInstance<DeviceModelDto>(
-      {url: `/device-model`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: addDeviceModelItemDto
+  addDeviceModelItemDto: BodyType<AddDeviceModelItemDto>,
+  options?: SecondParameter<typeof createInstance<DeviceModelDto>>,
+) => {
+  return createInstance<DeviceModelDto>(
+    {
+      url: `/device-model`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: addDeviceModelItemDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const deviceModelControllerUpdateDeviceModel = (
-    id: string,
-    updateDeviceModelItemDto: BodyType<UpdateDeviceModelItemDto>,
- options?: SecondParameter<typeof createInstance<DeviceModelDto>>,) => {
-      return createInstance<DeviceModelDto>(
-      {url: `/device-model/${id}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateDeviceModelItemDto
+  id: string,
+  updateDeviceModelItemDto: BodyType<UpdateDeviceModelItemDto>,
+  options?: SecondParameter<typeof createInstance<DeviceModelDto>>,
+) => {
+  return createInstance<DeviceModelDto>(
+    {
+      url: `/device-model/${id}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateDeviceModelItemDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const patientControllerGetAllPatients = (
-    params?: PatientControllerGetAllPatientsParams,
- options?: SecondParameter<typeof createInstance<PatientDto[]>>,) => {
-      return createInstance<PatientDto[]>(
-      {url: `/patients`, method: 'GET',
-        params
-    },
-      options);
-    }
+  params?: PatientControllerGetAllPatientsParams,
+  options?: SecondParameter<typeof createInstance<PatientDto[]>>,
+) => {
+  return createInstance<PatientDto[]>(
+    { url: `/patients`, method: 'GET', params },
+    options,
+  );
+};
 
 export const patientControllerCreatePatient = (
-    createPatientDto: BodyType<CreatePatientDto>,
- options?: SecondParameter<typeof createInstance<PatientDto>>,) => {
-      return createInstance<PatientDto>(
-      {url: `/patients`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createPatientDto
+  createPatientDto: BodyType<CreatePatientDto>,
+  options?: SecondParameter<typeof createInstance<PatientDto>>,
+) => {
+  return createInstance<PatientDto>(
+    {
+      url: `/patients`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createPatientDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const patientControllerGetPatient = (
-    id: string,
- options?: SecondParameter<typeof createInstance<PatientDto>>,) => {
-      return createInstance<PatientDto>(
-      {url: `/patients/${id}`, method: 'GET'
-    },
-      options);
-    }
+  id: string,
+  options?: SecondParameter<typeof createInstance<PatientDto>>,
+) => {
+  return createInstance<PatientDto>(
+    { url: `/patients/${id}`, method: 'GET' },
+    options,
+  );
+};
 
 export const patientControllerUpdatePatient = (
-    id: string,
-    updatePatientDto: BodyType<UpdatePatientDto>,
- options?: SecondParameter<typeof createInstance<PatientDto>>,) => {
-      return createInstance<PatientDto>(
-      {url: `/patients/${id}`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updatePatientDto
+  id: string,
+  updatePatientDto: BodyType<UpdatePatientDto>,
+  options?: SecondParameter<typeof createInstance<PatientDto>>,
+) => {
+  return createInstance<PatientDto>(
+    {
+      url: `/patients/${id}`,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updatePatientDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const patientControllerDeletePatient = (
-    id: string,
- options?: SecondParameter<typeof createInstance<PatientDto>>,) => {
-      return createInstance<PatientDto>(
-      {url: `/patients/${id}`, method: 'DELETE'
-    },
-      options);
-    }
+  id: string,
+  options?: SecondParameter<typeof createInstance<PatientDto>>,
+) => {
+  return createInstance<PatientDto>(
+    { url: `/patients/${id}`, method: 'DELETE' },
+    options,
+  );
+};
 
 export const patientControllerGetStats = (
-    id: string,
-    params?: PatientControllerGetStatsParams,
- options?: SecondParameter<typeof createInstance<PatientStatsDto>>,) => {
-      return createInstance<PatientStatsDto>(
-      {url: `/patients/${id}/stats`, method: 'GET',
-        params
-    },
-      options);
-    }
+  id: string,
+  params?: PatientControllerGetStatsParams,
+  options?: SecondParameter<typeof createInstance<PatientStatsDto>>,
+) => {
+  return createInstance<PatientStatsDto>(
+    { url: `/patients/${id}/stats`, method: 'GET', params },
+    options,
+  );
+};
 
 export const patientControllerAddPhoto = (
-    id: string,
-    patientControllerAddPhotoBody: BodyType<PatientControllerAddPhotoBody>,
- options?: SecondParameter<typeof createInstance<PatientDto>>,) => {const formData = new FormData();
-formData.append(`file`, patientControllerAddPhotoBody.file);
+  id: string,
+  patientControllerAddPhotoBody: BodyType<PatientControllerAddPhotoBody>,
+  options?: SecondParameter<typeof createInstance<PatientDto>>,
+) => {
+  const formData = new FormData();
+  formData.append(`file`, patientControllerAddPhotoBody.file);
 
-      return createInstance<PatientDto>(
-      {url: `/patients/${id}/photo`, method: 'PUT',
-      headers: {'Content-Type': 'multipart/form-data', },
-       data: formData
+  return createInstance<PatientDto>(
+    {
+      url: `/patients/${id}/photo`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'multipart/form-data' },
+      data: formData,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const patientControllerGetPhoto = (
-    id: string,
- options?: SecondParameter<typeof createInstance<Blob>>,) => {
-      return createInstance<Blob>(
-      {url: `/patients/${id}/photo`, method: 'GET',
-        responseType: 'blob'
-    },
-      options);
-    }
+  id: string,
+  options?: SecondParameter<typeof createInstance<Blob>>,
+) => {
+  return createInstance<Blob>(
+    { url: `/patients/${id}/photo`, method: 'GET', responseType: 'blob' },
+    options,
+  );
+};
 
 export const patientControllerDeletePhoto = (
-    id: string,
- options?: SecondParameter<typeof createInstance<PatientDto>>,) => {
-      return createInstance<PatientDto>(
-      {url: `/patients/${id}/photo`, method: 'DELETE'
-    },
-      options);
-    }
+  id: string,
+  options?: SecondParameter<typeof createInstance<PatientDto>>,
+) => {
+  return createInstance<PatientDto>(
+    { url: `/patients/${id}/photo`, method: 'DELETE' },
+    options,
+  );
+};
 
 export const patientMessageControllerGetMessages = (
-    patientId: string,
- options?: SecondParameter<typeof createInstance<PatientMessageDto[]>>,) => {
-      return createInstance<PatientMessageDto[]>(
-      {url: `/patients/${patientId}/messages`, method: 'GET'
-    },
-      options);
-    }
+  patientId: string,
+  options?: SecondParameter<typeof createInstance<PatientMessageDto[]>>,
+) => {
+  return createInstance<PatientMessageDto[]>(
+    { url: `/patients/${patientId}/messages`, method: 'GET' },
+    options,
+  );
+};
 
 export const patientMessageControllerSendMessage = (
-    patientId: string,
-    createPatientMessageDto: BodyType<CreatePatientMessageDto>,
- options?: SecondParameter<typeof createInstance<PatientMessageDto>>,) => {
-      return createInstance<PatientMessageDto>(
-      {url: `/patients/${patientId}/messages`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createPatientMessageDto
+  patientId: string,
+  createPatientMessageDto: BodyType<CreatePatientMessageDto>,
+  options?: SecondParameter<typeof createInstance<PatientMessageDto>>,
+) => {
+  return createInstance<PatientMessageDto>(
+    {
+      url: `/patients/${patientId}/messages`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createPatientMessageDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const patientDocumentControllerGetDocuments = (
-    patientId: string,
- options?: SecondParameter<typeof createInstance<PatientDocumentDto[]>>,) => {
-      return createInstance<PatientDocumentDto[]>(
-      {url: `/patients/${patientId}/documents`, method: 'GET'
-    },
-      options);
-    }
+  patientId: string,
+  options?: SecondParameter<typeof createInstance<PatientDocumentDto[]>>,
+) => {
+  return createInstance<PatientDocumentDto[]>(
+    { url: `/patients/${patientId}/documents`, method: 'GET' },
+    options,
+  );
+};
 
 export const patientDocumentControllerUploadDocument = (
-    patientId: string,
-    uploadPatientDocumentDto: BodyType<UploadPatientDocumentDto>,
- options?: SecondParameter<typeof createInstance<PatientDocumentDto>>,) => {const formData = new FormData();
-formData.append(`file`, uploadPatientDocumentDto.file);
+  patientId: string,
+  uploadPatientDocumentDto: BodyType<UploadPatientDocumentDto>,
+  options?: SecondParameter<typeof createInstance<PatientDocumentDto>>,
+) => {
+  const formData = new FormData();
+  formData.append(`file`, uploadPatientDocumentDto.file);
 
-      return createInstance<PatientDocumentDto>(
-      {url: `/patients/${patientId}/documents`, method: 'POST',
-      headers: {'Content-Type': 'multipart/form-data', },
-       data: formData
+  return createInstance<PatientDocumentDto>(
+    {
+      url: `/patients/${patientId}/documents`,
+      method: 'POST',
+      headers: { 'Content-Type': 'multipart/form-data' },
+      data: formData,
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const patientDocumentControllerDownloadDocument = (
-    patientId: string,
-    documentId: string,
- options?: SecondParameter<typeof createInstance<Blob>>,) => {
-      return createInstance<Blob>(
-      {url: `/patients/${patientId}/documents/${documentId}/file`, method: 'GET',
-        responseType: 'blob'
+  patientId: string,
+  documentId: string,
+  options?: SecondParameter<typeof createInstance<Blob>>,
+) => {
+  return createInstance<Blob>(
+    {
+      url: `/patients/${patientId}/documents/${documentId}/file`,
+      method: 'GET',
+      responseType: 'blob',
     },
-      options);
-    }
+    options,
+  );
+};
 
 export const patientDocumentControllerDeleteDocument = (
-    patientId: string,
-    documentId: string,
- options?: SecondParameter<typeof createInstance<void>>,) => {
-      return createInstance<void>(
-      {url: `/patients/${patientId}/documents/${documentId}`, method: 'DELETE'
-    },
-      options);
-    }
+  patientId: string,
+  documentId: string,
+  options?: SecondParameter<typeof createInstance<void>>,
+) => {
+  return createInstance<void>(
+    { url: `/patients/${patientId}/documents/${documentId}`, method: 'DELETE' },
+    options,
+  );
+};
 
 export const patientNoteControllerGetNotes = (
-    patientId: string,
- options?: SecondParameter<typeof createInstance<PatientNoteDto[]>>,) => {
-      return createInstance<PatientNoteDto[]>(
-      {url: `/patients/${patientId}/notes`, method: 'GET'
-    },
-      options);
-    }
+  patientId: string,
+  options?: SecondParameter<typeof createInstance<PatientNoteDto[]>>,
+) => {
+  return createInstance<PatientNoteDto[]>(
+    { url: `/patients/${patientId}/notes`, method: 'GET' },
+    options,
+  );
+};
 
 export const patientNoteControllerCreateNote = (
-    patientId: string,
-    createPatientNoteDto: BodyType<CreatePatientNoteDto>,
- options?: SecondParameter<typeof createInstance<PatientNoteDto>>,) => {
-      return createInstance<PatientNoteDto>(
-      {url: `/patients/${patientId}/notes`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createPatientNoteDto
+  patientId: string,
+  createPatientNoteDto: BodyType<CreatePatientNoteDto>,
+  options?: SecondParameter<typeof createInstance<PatientNoteDto>>,
+) => {
+  return createInstance<PatientNoteDto>(
+    {
+      url: `/patients/${patientId}/notes`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: createPatientNoteDto,
     },
-      options);
-    }
+    options,
+  );
+};
 
-export type AppControllerGetHelloResult = NonNullable<Awaited<ReturnType<typeof appControllerGetHello>>>
-export type AuthControllerSignUpResult = NonNullable<Awaited<ReturnType<typeof authControllerSignUp>>>
-export type AuthControllerSignInResult = NonNullable<Awaited<ReturnType<typeof authControllerSignIn>>>
-export type AuthControllerSignOutResult = NonNullable<Awaited<ReturnType<typeof authControllerSignOut>>>
-export type AuthControllerGetSessionInfoResult = NonNullable<Awaited<ReturnType<typeof authControllerGetSessionInfo>>>
-export type AuthControllerConfirmEmailResult = NonNullable<Awaited<ReturnType<typeof authControllerConfirmEmail>>>
-export type AuthControllerResendConfirmationEmailResult = NonNullable<Awaited<ReturnType<typeof authControllerResendConfirmationEmail>>>
-export type AuthControllerRequestPasswordResetResult = NonNullable<Awaited<ReturnType<typeof authControllerRequestPasswordReset>>>
-export type AuthControllerResetPasswordResult = NonNullable<Awaited<ReturnType<typeof authControllerResetPassword>>>
-export type UserControllerGetUserResult = NonNullable<Awaited<ReturnType<typeof userControllerGetUser>>>
-export type UserControllerChangePasswordResult = NonNullable<Awaited<ReturnType<typeof userControllerChangePassword>>>
-export type StatisticsControllerGetStatisticsResult = NonNullable<Awaited<ReturnType<typeof statisticsControllerGetStatistics>>>
-export type FacilitiesControllerGetFacilitiesResult = NonNullable<Awaited<ReturnType<typeof facilitiesControllerGetFacilities>>>
-export type FacilitiesControllerCreateFacilityResult = NonNullable<Awaited<ReturnType<typeof facilitiesControllerCreateFacility>>>
-export type FacilitiesControllerUpdateFacilityResult = NonNullable<Awaited<ReturnType<typeof facilitiesControllerUpdateFacility>>>
-export type FacilitiesControllerDeleteFacilityResult = NonNullable<Awaited<ReturnType<typeof facilitiesControllerDeleteFacility>>>
-export type ProvidersControllerGetProvidersResult = NonNullable<Awaited<ReturnType<typeof providersControllerGetProviders>>>
-export type ProvidersControllerGetProviderResult = NonNullable<Awaited<ReturnType<typeof providersControllerGetProvider>>>
-export type DeviceControllerGetAllDevicesResult = NonNullable<Awaited<ReturnType<typeof deviceControllerGetAllDevices>>>
-export type DeviceControllerCreateDeviceResult = NonNullable<Awaited<ReturnType<typeof deviceControllerCreateDevice>>>
-export type DeviceControllerUpdateDeviceResult = NonNullable<Awaited<ReturnType<typeof deviceControllerUpdateDevice>>>
-export type DeviceControllerDeleteDeviceResult = NonNullable<Awaited<ReturnType<typeof deviceControllerDeleteDevice>>>
-export type DeviceModelControllerGetDeviceModelByGtinResult = NonNullable<Awaited<ReturnType<typeof deviceModelControllerGetDeviceModelByGtin>>>
-export type DeviceModelControllerCreateDeviceModelResult = NonNullable<Awaited<ReturnType<typeof deviceModelControllerCreateDeviceModel>>>
-export type DeviceModelControllerUpdateDeviceModelResult = NonNullable<Awaited<ReturnType<typeof deviceModelControllerUpdateDeviceModel>>>
-export type PatientControllerGetAllPatientsResult = NonNullable<Awaited<ReturnType<typeof patientControllerGetAllPatients>>>
-export type PatientControllerCreatePatientResult = NonNullable<Awaited<ReturnType<typeof patientControllerCreatePatient>>>
-export type PatientControllerGetPatientResult = NonNullable<Awaited<ReturnType<typeof patientControllerGetPatient>>>
-export type PatientControllerUpdatePatientResult = NonNullable<Awaited<ReturnType<typeof patientControllerUpdatePatient>>>
-export type PatientControllerDeletePatientResult = NonNullable<Awaited<ReturnType<typeof patientControllerDeletePatient>>>
-export type PatientControllerGetStatsResult = NonNullable<Awaited<ReturnType<typeof patientControllerGetStats>>>
-export type PatientControllerAddPhotoResult = NonNullable<Awaited<ReturnType<typeof patientControllerAddPhoto>>>
-export type PatientControllerGetPhotoResult = NonNullable<Awaited<ReturnType<typeof patientControllerGetPhoto>>>
-export type PatientControllerDeletePhotoResult = NonNullable<Awaited<ReturnType<typeof patientControllerDeletePhoto>>>
-export type PatientMessageControllerGetMessagesResult = NonNullable<Awaited<ReturnType<typeof patientMessageControllerGetMessages>>>
-export type PatientMessageControllerSendMessageResult = NonNullable<Awaited<ReturnType<typeof patientMessageControllerSendMessage>>>
-export type PatientDocumentControllerGetDocumentsResult = NonNullable<Awaited<ReturnType<typeof patientDocumentControllerGetDocuments>>>
-export type PatientDocumentControllerUploadDocumentResult = NonNullable<Awaited<ReturnType<typeof patientDocumentControllerUploadDocument>>>
-export type PatientDocumentControllerDownloadDocumentResult = NonNullable<Awaited<ReturnType<typeof patientDocumentControllerDownloadDocument>>>
-export type PatientDocumentControllerDeleteDocumentResult = NonNullable<Awaited<ReturnType<typeof patientDocumentControllerDeleteDocument>>>
-export type PatientNoteControllerGetNotesResult = NonNullable<Awaited<ReturnType<typeof patientNoteControllerGetNotes>>>
-export type PatientNoteControllerCreateNoteResult = NonNullable<Awaited<ReturnType<typeof patientNoteControllerCreateNote>>>
+export type AppControllerGetHelloResult = NonNullable<
+  Awaited<ReturnType<typeof appControllerGetHello>>
+>;
+export type AuthControllerSignUpResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerSignUp>>
+>;
+export type AuthControllerSignInResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerSignIn>>
+>;
+export type AuthControllerSignOutResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerSignOut>>
+>;
+export type AuthControllerGetSessionInfoResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerGetSessionInfo>>
+>;
+export type AuthControllerConfirmEmailResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerConfirmEmail>>
+>;
+export type AuthControllerResendConfirmationEmailResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerResendConfirmationEmail>>
+>;
+export type AuthControllerRequestPasswordResetResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerRequestPasswordReset>>
+>;
+export type AuthControllerResetPasswordResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerResetPassword>>
+>;
+export type AuthControllerRefreshResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerRefresh>>
+>;
+export type AuthControllerSignOutAllResult = NonNullable<
+  Awaited<ReturnType<typeof authControllerSignOutAll>>
+>;
+export type UserControllerGetUserResult = NonNullable<
+  Awaited<ReturnType<typeof userControllerGetUser>>
+>;
+export type UserControllerChangePasswordResult = NonNullable<
+  Awaited<ReturnType<typeof userControllerChangePassword>>
+>;
+export type StatisticsControllerGetStatisticsResult = NonNullable<
+  Awaited<ReturnType<typeof statisticsControllerGetStatistics>>
+>;
+export type FacilitiesControllerGetFacilitiesResult = NonNullable<
+  Awaited<ReturnType<typeof facilitiesControllerGetFacilities>>
+>;
+export type FacilitiesControllerCreateFacilityResult = NonNullable<
+  Awaited<ReturnType<typeof facilitiesControllerCreateFacility>>
+>;
+export type FacilitiesControllerUpdateFacilityResult = NonNullable<
+  Awaited<ReturnType<typeof facilitiesControllerUpdateFacility>>
+>;
+export type FacilitiesControllerDeleteFacilityResult = NonNullable<
+  Awaited<ReturnType<typeof facilitiesControllerDeleteFacility>>
+>;
+export type ProvidersControllerGetProvidersResult = NonNullable<
+  Awaited<ReturnType<typeof providersControllerGetProviders>>
+>;
+export type ProvidersControllerGetProviderResult = NonNullable<
+  Awaited<ReturnType<typeof providersControllerGetProvider>>
+>;
+export type DeviceControllerGetAllDevicesResult = NonNullable<
+  Awaited<ReturnType<typeof deviceControllerGetAllDevices>>
+>;
+export type DeviceControllerCreateDeviceResult = NonNullable<
+  Awaited<ReturnType<typeof deviceControllerCreateDevice>>
+>;
+export type DeviceControllerUpdateDeviceResult = NonNullable<
+  Awaited<ReturnType<typeof deviceControllerUpdateDevice>>
+>;
+export type DeviceControllerDeleteDeviceResult = NonNullable<
+  Awaited<ReturnType<typeof deviceControllerDeleteDevice>>
+>;
+export type DeviceModelControllerGetDeviceModelByGtinResult = NonNullable<
+  Awaited<ReturnType<typeof deviceModelControllerGetDeviceModelByGtin>>
+>;
+export type DeviceModelControllerCreateDeviceModelResult = NonNullable<
+  Awaited<ReturnType<typeof deviceModelControllerCreateDeviceModel>>
+>;
+export type DeviceModelControllerUpdateDeviceModelResult = NonNullable<
+  Awaited<ReturnType<typeof deviceModelControllerUpdateDeviceModel>>
+>;
+export type PatientControllerGetAllPatientsResult = NonNullable<
+  Awaited<ReturnType<typeof patientControllerGetAllPatients>>
+>;
+export type PatientControllerCreatePatientResult = NonNullable<
+  Awaited<ReturnType<typeof patientControllerCreatePatient>>
+>;
+export type PatientControllerGetPatientResult = NonNullable<
+  Awaited<ReturnType<typeof patientControllerGetPatient>>
+>;
+export type PatientControllerUpdatePatientResult = NonNullable<
+  Awaited<ReturnType<typeof patientControllerUpdatePatient>>
+>;
+export type PatientControllerDeletePatientResult = NonNullable<
+  Awaited<ReturnType<typeof patientControllerDeletePatient>>
+>;
+export type PatientControllerGetStatsResult = NonNullable<
+  Awaited<ReturnType<typeof patientControllerGetStats>>
+>;
+export type PatientControllerAddPhotoResult = NonNullable<
+  Awaited<ReturnType<typeof patientControllerAddPhoto>>
+>;
+export type PatientControllerGetPhotoResult = NonNullable<
+  Awaited<ReturnType<typeof patientControllerGetPhoto>>
+>;
+export type PatientControllerDeletePhotoResult = NonNullable<
+  Awaited<ReturnType<typeof patientControllerDeletePhoto>>
+>;
+export type PatientMessageControllerGetMessagesResult = NonNullable<
+  Awaited<ReturnType<typeof patientMessageControllerGetMessages>>
+>;
+export type PatientMessageControllerSendMessageResult = NonNullable<
+  Awaited<ReturnType<typeof patientMessageControllerSendMessage>>
+>;
+export type PatientDocumentControllerGetDocumentsResult = NonNullable<
+  Awaited<ReturnType<typeof patientDocumentControllerGetDocuments>>
+>;
+export type PatientDocumentControllerUploadDocumentResult = NonNullable<
+  Awaited<ReturnType<typeof patientDocumentControllerUploadDocument>>
+>;
+export type PatientDocumentControllerDownloadDocumentResult = NonNullable<
+  Awaited<ReturnType<typeof patientDocumentControllerDownloadDocument>>
+>;
+export type PatientDocumentControllerDeleteDocumentResult = NonNullable<
+  Awaited<ReturnType<typeof patientDocumentControllerDeleteDocument>>
+>;
+export type PatientNoteControllerGetNotesResult = NonNullable<
+  Awaited<ReturnType<typeof patientNoteControllerGetNotes>>
+>;
+export type PatientNoteControllerCreateNoteResult = NonNullable<
+  Awaited<ReturnType<typeof patientNoteControllerCreateNote>>
+>;

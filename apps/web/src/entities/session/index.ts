@@ -5,5 +5,7 @@ export {
   useResetPasswordMutation,
   useResendConfirmationMutation,
   useSignInMutation,
+  useSignOutAllMutation,
   useSignOutMutation,
 } from './api/session-mutations';
+export { RouteAccessGate } from './ui/route-access-gate';

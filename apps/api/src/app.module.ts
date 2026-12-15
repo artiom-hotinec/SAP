@@ -20,6 +20,7 @@ import { APP_FILTER } from '@nestjs/core';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.js';
 import { RequestIdMiddleware } from './common/request-context/request-id.middleware.js';
 import { MailModule } from './mail/mail.module.js';
+import { RefreshTokenModule } from './refresh-token/refresh-token.module.js';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { MailModule } from './mail/mail.module.js';
     PatientDocumentModule,
     PatientNoteModule,
     MailModule,
+    RefreshTokenModule,
   ],
   controllers: [AppController],
   providers: [

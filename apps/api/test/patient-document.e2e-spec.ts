@@ -9,8 +9,12 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DbService } from './../src/db/db.service.js';
+import type { UserRole } from './../src/generated/prisma/enums.js';
 import { PatientDocumentDto } from './../src/patient-document/dto.js';
-import { createVerifiedUser } from './helpers/verified-user.js';
+import {
+  createUserWithRole,
+  createVerifiedUser,
+} from './helpers/verified-user.js';
 
 // PatientDocumentDto as it arrives over HTTP (dates are ISO strings).
 type DocumentJson = Omit<PatientDocumentDto, 'uploadedAt'> & {
@@ -146,7 +150,7 @@ describe('Patient documents (e2e)', () => {
     db = app.get(DbService);
 
     const email = `${uniq('user')}@example.com`;
-    await createVerifiedUser(db, email, PASSWORD);
+    await createVerifiedUser(db, email, PASSWORD, 'PROVIDER');
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     created.users.push(user.id);
 
@@ -512,5 +516,42 @@ describe('Patient documents (e2e)', () => {
       await authed.delete(docUrl('not-a-uuid', randomUUID())).expect(400);
       await authed.delete(docUrl(randomUUID(), 'not-a-uuid')).expect(400);
     });
+  });
+
+  describe('roles', () => {
+    const roleSession = async (role: UserRole) => {
+      const { id, cookie } = await createUserWithRole(
+        app,
+        db,
+        role,
+        `${uniq('role')}@example.com`,
+      );
+      created.users.push(id);
+      return cookie;
+    };
+
+    it.each<UserRole>(['PATIENT', 'SUPER_ADMIN'])(
+      '%s is rejected on every route',
+      async (role) => {
+        const c = await roleSession(role);
+        const calls = [
+          () => http().get(`/patients/${randomUUID()}/documents`),
+          () => http().post(`/patients/${randomUUID()}/documents`),
+          () =>
+            http().get(
+              `/patients/${randomUUID()}/documents/${randomUUID()}/file`,
+            ),
+          () =>
+            http().delete(
+              `/patients/${randomUUID()}/documents/${randomUUID()}`,
+            ),
+        ];
+
+        for (const send of calls) {
+          const res = await send().set('Cookie', c).expect(403);
+          expect(res.body).toMatchObject({ type: 'forbidden-role' });
+        }
+      },
+    );
   });
 });
