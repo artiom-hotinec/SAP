@@ -36,6 +36,10 @@ export class AuthGuard implements CanActivate {
         },
       );
 
+      if (typeof sessionInfo.role !== 'string') {
+        throw new UnauthorizedException();
+      }
+
       req['session'] = sessionInfo;
     } catch {
       throw new UnauthorizedException();

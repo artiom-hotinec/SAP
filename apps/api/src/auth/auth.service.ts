@@ -241,4 +241,8 @@ export class AuthService {
       await this.refreshTokenService.revokeFamily(rawRefresh);
     }
   }
+
+  async signOutAll(userId: string) {
+    await this.refreshTokenService.revokeAllForUser(userId);
+  }
 }

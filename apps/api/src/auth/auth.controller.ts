@@ -160,4 +160,18 @@ export class AuthController {
       throw e;
     }
   }
+
+  @Post('logout-all')
+  @SkipThrottle()
+  @ApiOkResponse()
+  @ApiUnauthorizedResponse()
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
+  async signOutAll(
+    @SessionInfo() session: GetSessionInfoDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.authService.signOutAll(session.id);
+    this.cookieService.clearSession(res);
+  }
 }

@@ -15,8 +15,12 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import { PatientDocumentService } from './patient-document.service.js';
 import {
+  ApiForbiddenResponse,
   ApiBody,
   ApiConsumes,
   ApiCreatedResponse,
@@ -30,7 +34,11 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { attachment } from '../common/filename.helper.js';
 
 @Controller('patients/:patientId/documents')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(UserRole.PROVIDER, UserRole.PORTAL_ADMIN)
+@ApiForbiddenResponse({
+  description: 'The role is not allowed (forbidden-role)',
+})
 export class PatientDocumentController {
   constructor(private patientDocumentService: PatientDocumentService) {}
 

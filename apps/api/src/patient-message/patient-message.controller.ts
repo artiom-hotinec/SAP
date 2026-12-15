@@ -8,9 +8,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import { PatientMessageService } from './patient-message.service.js';
 import { CreatePatientMessageDto, PatientMessageDto } from './dto.js';
 import {
+  ApiForbiddenResponse,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -19,7 +23,11 @@ import { SessionInfo } from '../auth/session-info.decorator.js';
 import { GetSessionInfoDto } from '../auth/dto.js';
 
 @Controller('patients/:patientId/messages')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(UserRole.PROVIDER, UserRole.PORTAL_ADMIN)
+@ApiForbiddenResponse({
+  description: 'The role is not allowed (forbidden-role)',
+})
 export class PatientMessageController {
   constructor(private patientMessageService: PatientMessageService) {}
 

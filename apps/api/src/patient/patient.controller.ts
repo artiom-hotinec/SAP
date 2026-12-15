@@ -15,6 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  ApiForbiddenResponse,
   ApiBadRequestResponse,
   ApiBody,
   ApiConsumes,
@@ -24,6 +25,9 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import { PatientQueryDto } from './dto/PatientQueryDto.js';
 import { PatientDto } from './dto/PatientDto.js';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -36,7 +40,11 @@ import { PatientStatsQueryDto } from './dto/PatientStatsQueryDto.js';
 import { UpdatePatientDto } from './dto/UpdatePatientDto.js';
 
 @Controller('patients')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RolesGuard)
+@Roles(UserRole.PROVIDER, UserRole.PORTAL_ADMIN)
+@ApiForbiddenResponse({
+  description: 'The role is not allowed (forbidden-role)',
+})
 export class PatientController {
   constructor(private patientService: PatientService) {}
 
