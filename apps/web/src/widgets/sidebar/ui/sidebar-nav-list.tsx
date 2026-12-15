@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import Link from 'next/link';
 import { ROUTES } from '@/shared/config';
-import { SIDEBAR_NAV_ITEMS } from '../config/nav-items';
+import type { SidebarNavItem } from '../config/nav-items';
 
 function isActive(pathname: string, href: string) {
   if (href === ROUTES.dashboard) return pathname === href;
@@ -9,11 +9,17 @@ function isActive(pathname: string, href: string) {
 }
 
 /** Pure markup; `pathname` is empty for the no-active-item Suspense fallback. */
-export function SidebarNavList({ pathname }: { pathname: string }) {
+export function SidebarNavList({
+  pathname,
+  items = [],
+}: {
+  pathname: string;
+  items?: readonly SidebarNavItem[];
+}) {
   return (
     <nav aria-label="Main">
       <ul>
-        {SIDEBAR_NAV_ITEMS.map(({ href, label, Icon }) => {
+        {items.map(({ href, label, Icon }) => {
           const active = isActive(pathname, href);
 
           return (

@@ -7,6 +7,7 @@ import {
   authControllerResendConfirmationEmail,
   authControllerSignIn,
   authControllerSignOut,
+  authControllerSignOutAll,
 } from '@/shared/api';
 import type {
   ConfirmEmailBodyDto,
@@ -33,6 +34,14 @@ export function useSignOutMutation(options?: MutationOptions<void>) {
   return useMutation({
     ...options,
     mutationFn: () => authControllerSignOut(),
+  });
+}
+
+/** `POST /auth/logout-all`: revokes every session of the user and clears both cookies. */
+export function useSignOutAllMutation(options?: MutationOptions<void>) {
+  return useMutation({
+    ...options,
+    mutationFn: () => authControllerSignOutAll(),
   });
 }
 
