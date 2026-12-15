@@ -4,10 +4,14 @@ import cookieParser from 'cookie-parser';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import type { UserRole } from './../src/generated/prisma/enums.js';
 import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
 import type { DeviceDto } from './../src/device/dto.js';
-import { createVerifiedUser } from './helpers/verified-user.js';
+import {
+  createUserWithRole,
+  createVerifiedUser,
+} from './helpers/verified-user.js';
 
 /**
  * E2E contract for /device (every route requires the `access-token` cookie,
@@ -161,7 +165,7 @@ describe('Device (e2e)', () => {
     db = app.get(DbService);
 
     const email = `${uniq('user')}@example.com`;
-    await createVerifiedUser(db, email, PASSWORD);
+    await createVerifiedUser(db, email, PASSWORD, 'PROVIDER');
     created.users.push(
       (await db.user.findUniqueOrThrow({ where: { email } })).id,
     );
@@ -841,5 +845,45 @@ describe('Device (e2e)', () => {
 
       await authed.delete(`/device/${device.id}`).expect(404);
     });
+  });
+
+  describe('roles', () => {
+    const roleSession = async (role: UserRole) => {
+      const { id, cookie } = await createUserWithRole(
+        app,
+        db,
+        role,
+        `${uniq('role')}@example.com`,
+      );
+      created.users.push(id);
+      return cookie;
+    };
+
+    it.each<UserRole>(['PATIENT'])(
+      '%s is rejected on every route',
+      async (role) => {
+        const c = await roleSession(role);
+        const calls = [
+          () => http().get('/device'),
+          () => http().post('/device').send({}),
+          () => http().patch(`/device/${randomUUID()}`).send({}),
+          () => http().delete(`/device/${randomUUID()}`),
+        ];
+
+        for (const send of calls) {
+          const res = await send().set('Cookie', c).expect(403);
+          expect(res.body).toMatchObject({ type: 'forbidden-role' });
+        }
+      },
+    );
+
+    it.each<UserRole>(['PORTAL_ADMIN', 'SUPER_ADMIN'])(
+      'lets a %s list devices',
+      async (role) => {
+        const c = await roleSession(role);
+
+        await http().get('/device').set('Cookie', c).expect(200);
+      },
+    );
   });
 });

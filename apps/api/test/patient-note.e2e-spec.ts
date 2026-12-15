@@ -4,10 +4,14 @@ import cookieParser from 'cookie-parser';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import type { UserRole } from './../src/generated/prisma/enums.js';
 import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
 import { PatientNoteDto } from './../src/patient-note/dto.js';
-import { createVerifiedUser } from './helpers/verified-user.js';
+import {
+  createUserWithRole,
+  createVerifiedUser,
+} from './helpers/verified-user.js';
 
 // PatientNoteDto as it arrives over HTTP (dates are ISO strings).
 type NoteJson = Omit<PatientNoteDto, 'createdAt'> & { createdAt: string };
@@ -90,7 +94,7 @@ describe('Patient notes (e2e)', () => {
 
     // Signed-in user (the note author). Registered users have no name yet.
     const email = `${uniq('user')}@example.com`;
-    await createVerifiedUser(db, email, PASSWORD);
+    await createVerifiedUser(db, email, PASSWORD, 'PROVIDER');
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     created.users.push(user.id);
     me = { id: user.id, email };
@@ -359,5 +363,34 @@ describe('Patient notes (e2e)', () => {
         .send({ body: 'Hello' })
         .expect(400);
     });
+  });
+
+  describe('roles', () => {
+    const roleSession = async (role: UserRole) => {
+      const { id, cookie } = await createUserWithRole(
+        app,
+        db,
+        role,
+        `${uniq('role')}@example.com`,
+      );
+      created.users.push(id);
+      return cookie;
+    };
+
+    it.each<UserRole>(['PATIENT', 'SUPER_ADMIN'])(
+      '%s is rejected on every route',
+      async (role) => {
+        const c = await roleSession(role);
+        const calls = [
+          () => http().get(`/patients/${randomUUID()}/notes`),
+          () => http().post(`/patients/${randomUUID()}/notes`).send({}),
+        ];
+
+        for (const send of calls) {
+          const res = await send().set('Cookie', c).expect(403);
+          expect(res.body).toMatchObject({ type: 'forbidden-role' });
+        }
+      },
+    );
   });
 });

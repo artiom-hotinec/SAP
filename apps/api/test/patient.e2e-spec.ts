@@ -10,8 +10,12 @@ import { dirname, join } from 'node:path';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DbService } from './../src/db/db.service.js';
+import type { UserRole } from './../src/generated/prisma/enums.js';
 import type { PatientDto } from './../src/patient/dto/PatientDto.js';
-import { createVerifiedUser } from './helpers/verified-user.js';
+import {
+  createUserWithRole,
+  createVerifiedUser,
+} from './helpers/verified-user.js';
 
 // PatientDto as it arrives over HTTP (dates are ISO strings).
 type PatientJson = Omit<PatientDto, 'dob' | 'lastAppointment' | 'createdAt'> & {
@@ -116,7 +120,7 @@ describe('Patients (e2e)', () => {
 
   const registerUser = async () => {
     const email = `${uniq('user')}@example.com`;
-    await createVerifiedUser(db, email, PASSWORD);
+    await createVerifiedUser(db, email, PASSWORD, 'PROVIDER');
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     created.users.push(user.id);
     return { user, email };
@@ -1676,6 +1680,57 @@ describe('Patients (e2e)', () => {
         await authed.delete(photoUrl(randomUUID())).expect(404);
         await authed.delete(photoUrl('not-a-uuid')).expect(400);
       });
+    });
+  });
+
+  describe('roles', () => {
+    const roleSession = async (role: UserRole) => {
+      const { id, cookie } = await createUserWithRole(
+        app,
+        db,
+        role,
+        `${uniq('role')}@example.com`,
+      );
+      created.users.push(id);
+      return cookie;
+    };
+
+    it.each<UserRole>(['PATIENT', 'SUPER_ADMIN'])(
+      '%s is rejected on every patient route',
+      async (role) => {
+        const c = await roleSession(role);
+        const calls = [
+          () => http().get('/patients'),
+          () => http().get(`/patients/${randomUUID()}`),
+          () => http().post('/patients').send({}),
+          () => http().patch(`/patients/${randomUUID()}`).send({}),
+          () => http().delete(`/patients/${randomUUID()}`),
+          () => http().get(`/patients/${randomUUID()}/stats`),
+          () => http().get(photoUrl(randomUUID())),
+          () => http().delete(photoUrl(randomUUID())),
+        ];
+
+        for (const send of calls) {
+          const res = await send().set('Cookie', c).expect(403);
+          expect(res.body).toMatchObject({ type: 'forbidden-role' });
+        }
+      },
+    );
+
+    it('lets a PORTAL_ADMIN with a provider row list patients', async () => {
+      const { id, cookie: c } = await createUserWithRole(
+        app,
+        db,
+        'PORTAL_ADMIN',
+        `${uniq('admin')}@example.com`,
+      );
+      created.users.push(id);
+      await createProvider(id, await createFacility(), {
+        firstName: 'Portal',
+        lastName: 'Admin',
+      });
+
+      await http().get('/patients').set('Cookie', c).expect(200);
     });
   });
 });

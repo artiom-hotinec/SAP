@@ -25,6 +25,9 @@ import { createVerifiedUser } from './helpers/verified-user.js';
  *                        Missing, unknown, expired, revoked: the same 401 and
  *                        both cookies cleared.
  * POST /auth/logout   -> revokes the family of the refresh cookie.
+ * POST /auth/logout-all -> 200, revokes every family of the signed-in user
+ *                        (all devices) and clears both cookies; 401 without a
+ *                        valid access-token.
  * reset-password and PATCH /user (change password) revoke every family of the
  * user.
  *
@@ -541,6 +544,90 @@ describe('Refresh tokens (e2e)', () => {
         .expect(401);
 
       await refresh(refreshToken).expect(200);
+    });
+  });
+
+  describe('POST /auth/logout-all', () => {
+    const logoutAll = (tokens: {
+      accessToken?: string;
+      refreshToken?: string;
+    }) => http().post('/auth/logout-all').set('Cookie', cookieHeader(tokens));
+
+    it('revokes every session of the user, on every device', async () => {
+      const { email } = await verifiedUser();
+      const phone = await signIn(email);
+      const laptop = await signIn(email);
+
+      await logoutAll(laptop).expect(200);
+
+      await refresh(phone.refreshToken).expect(401);
+      await refresh(laptop.refreshToken).expect(401);
+      const rows = await rowsOf(email);
+      expect(rows).toHaveLength(2);
+      expect(rows.every((r) => r.revokedAt !== null)).toBe(true);
+    });
+
+    it('revokes sessions that were already rotated', async () => {
+      const { email } = await verifiedUser();
+      const first = await signIn(email);
+      const rotated = await refresh(first.refreshToken).expect(200);
+      const current = {
+        accessToken: setCookies(rotated)['access-token'].value,
+        refreshToken: setCookies(rotated)['refresh-token'].value,
+      };
+
+      await logoutAll(current).expect(200);
+
+      await refresh(current.refreshToken).expect(401);
+      const rows = await rowsOf(email);
+      expect(rows.every((r) => r.revokedAt !== null)).toBe(true);
+    });
+
+    it('clears both cookies', async () => {
+      const { email } = await verifiedUser();
+      const tokens = await signIn(email);
+
+      const res = await logoutAll(tokens).expect(200);
+
+      expectBothCookiesCleared(res);
+      expect(res.body).toEqual({});
+    });
+
+    it('works with only the access-token cookie', async () => {
+      const { email } = await verifiedUser();
+      const phone = await signIn(email);
+      const { accessToken } = await signIn(email);
+
+      const res = await logoutAll({ accessToken }).expect(200);
+
+      expectBothCookiesCleared(res);
+      await refresh(phone.refreshToken).expect(401);
+    });
+
+    it('does not touch the sessions of another user', async () => {
+      const mine = await verifiedUser();
+      const other = await verifiedUser();
+      const myTokens = await signIn(mine.email);
+      const otherTokens = await signIn(other.email);
+
+      await logoutAll(myTokens).expect(200);
+
+      await refresh(otherTokens.refreshToken).expect(200);
+    });
+
+    it('needs a valid access token and revokes nothing without one', async () => {
+      const { email } = await verifiedUser();
+      const { refreshToken } = await signIn(email);
+
+      await http().post('/auth/logout-all').expect(401);
+      await logoutAll({ refreshToken }).expect(401);
+      await logoutAll({ accessToken: 'not-a-jwt', refreshToken }).expect(401);
+
+      await refresh(refreshToken).expect(200);
+    });
+
+    it('is not a GET', async () => {
+      await http().get('/auth/logout-all').expect(404);
     });
   });
 

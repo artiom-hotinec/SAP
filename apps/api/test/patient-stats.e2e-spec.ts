@@ -155,7 +155,7 @@ describe('Patient stats (e2e)', () => {
     db = app.get(DbService);
 
     const email = `${uniq('user')}@example.com`;
-    await createVerifiedUser(db, email, PASSWORD);
+    await createVerifiedUser(db, email, PASSWORD, 'PROVIDER');
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     created.users.push(user.id);
     const login = await http()

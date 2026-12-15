@@ -4,9 +4,13 @@ import cookieParser from 'cookie-parser';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import type { UserRole } from './../src/generated/prisma/enums.js';
 import { AppModule } from './../src/app.module.js';
 import { DbService } from './../src/db/db.service.js';
-import { createVerifiedUser } from './helpers/verified-user.js';
+import {
+  createUserWithRole,
+  createVerifiedUser,
+} from './helpers/verified-user.js';
 
 /**
  * E2E contract for /facilities (every route requires the `access-token`
@@ -115,7 +119,7 @@ describe('Facilities (e2e)', () => {
     db = app.get(DbService);
 
     const email = `${uniq('user')}@example.com`;
-    await createVerifiedUser(db, email, PASSWORD);
+    await createVerifiedUser(db, email, PASSWORD, 'SUPER_ADMIN');
     created.users.push(
       (await db.user.findUniqueOrThrow({ where: { email } })).id,
     );
@@ -603,6 +607,41 @@ describe('Facilities (e2e)', () => {
       expect(
         await db.user.findUnique({ where: { id: user.id } }),
       ).not.toBeNull();
+    });
+  });
+
+  describe('roles', () => {
+    const roleSession = async (role: UserRole) => {
+      const { id, cookie } = await createUserWithRole(
+        app,
+        db,
+        role,
+        `${uniq('role')}@example.com`,
+      );
+      created.users.push(id);
+      return cookie;
+    };
+
+    it.each<UserRole>(['PATIENT', 'PROVIDER', 'PORTAL_ADMIN'])(
+      '%s is rejected on every route',
+      async (role) => {
+        const c = await roleSession(role);
+        const calls = [
+          () => http().get('/facilities'),
+          () => http().post('/facilities').send({}),
+          () => http().patch(`/facilities/${randomUUID()}`).send({}),
+          () => http().delete(`/facilities/${randomUUID()}`),
+        ];
+
+        for (const send of calls) {
+          const res = await send().set('Cookie', c).expect(403);
+          expect(res.body).toMatchObject({ type: 'forbidden-role' });
+        }
+      },
+    );
+
+    it('lets a SUPER_ADMIN through (the signed-in user of this spec)', async () => {
+      await authed.get('/facilities').expect(200);
     });
   });
 });
