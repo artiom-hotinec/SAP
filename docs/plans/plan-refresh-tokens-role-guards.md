@@ -131,11 +131,11 @@ Both are missing.
 **Impacts:** Docs
 **Tasks:**
 
-- [ ] `apps/api/CLAUDE.md`: new `RefreshToken` model, `refresh.service`, `roles.guard`/`@Roles`, the `POST /auth/refresh` row, the access matrix, new env vars; replace "No session revocation yet" with the real behaviour and the remaining ≤15 min access-token window.
-- [ ] `apps/web/CLAUDE.md`: the refresh interceptor and the cookie-lifetime reason for `proxy.ts`.
-- [ ] Root `CLAUDE.md` data-flow paragraph: two cookies, refresh path `/api/auth`.
-- [ ] `docs/notes/backend-improvements.md`: mark item 6 done with a link to this plan; keep item 8 (Redis denylist) as the follow-up.
-- [ ] `DRAFT.md` if it describes auth.
+- [x] `apps/api/CLAUDE.md`: new `RefreshToken` model, `RefreshTokenService`, `roles.guard`/`@Roles`, the `POST /auth/refresh` row, the access matrix, new env vars; replace "No session revocation yet" with the real behaviour and the remaining ≤15 min access-token window.
+- [x] `apps/web/CLAUDE.md`: the refresh interceptor and the cookie-lifetime reason for `proxy.ts`.
+- [x] Root `CLAUDE.md` data-flow paragraph: two cookies, refresh path `/api/auth`.
+- [x] `docs/notes/backend-improvements.md`: mark item 6 done with a link to this plan; keep item 8 (Redis denylist) as the follow-up.
+- [x] `DRAFT.md` if it describes auth (it does not). The three READMEs that described the single cookie are updated too.
 
 **Definition of Done:** No doc describes the old 1-day single-token flow.
 
