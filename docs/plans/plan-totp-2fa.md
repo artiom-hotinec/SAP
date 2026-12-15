@@ -70,13 +70,13 @@
 **Impacts:** Backend, Database
 **Tasks:**
 
-- [ ] Install `otplib` and `qrcode` (+ `@types/qrcode`) in `apps/api`.
-- [ ] Add models and the migration; regenerate the Prisma client:
+- [x] Install `otplib` and `qrcode` (+ `@types/qrcode`) in `apps/api`.
+- [x] Add models and the migration; regenerate the Prisma client:
   - `UserTotp` (`userId` unique, FK cascade, `secretEnc`, `confirmedAt?`, `lastUsedStep?`, `createdAt`);
   - `RecoveryCode` (`id`, `userId` FK cascade, `codeHash` unique, `usedAt?`, `createdAt`, index on `userId`);
   - `TwoFactorChallenge` (decision 10, index on `userId`).
-- [ ] Add `TOTP_ENCRYPTION_KEY` (required, base64 decoding to exactly 32 bytes) and `TOTP_ISSUER` (default `SAP`) to `env.validation.ts` and `.env.example`; extend `env.validation.spec.ts` (missing key, wrong length, valid key). Add a fixed test key wherever the e2e env is set up.
-- [ ] Tests first, then `src/auth/tokens/secret-box.ts` (`encrypt` / `decrypt`, AES-256-GCM, `v1:` prefix): round trip, different ciphertext for the same input (random IV), tampered ciphertext or tag throws, wrong key throws.
+- [x] Add `TOTP_ENCRYPTION_KEY` (required, base64 decoding to exactly 32 bytes) and `TOTP_ISSUER` (default `SAP`) to `env.validation.ts` and `.env.example`; extend `env.validation.spec.ts` (missing key, wrong length, valid key). Add a fixed test key wherever the e2e env is set up.
+- [x] Tests first, then `src/auth/tokens/secret-box.ts` (`encrypt` / `decrypt`, AES-256-GCM, `v1:` prefix): round trip, different ciphertext for the same input (random IV), tampered ciphertext or tag throws, wrong key throws.
 - [ ] Tests first, then `src/two-factor/two-factor.service.ts` (module `TwoFactorModule`, sibling of `refresh-token/`):
   - `beginSetup(userId)` stores an unconfirmed secret and returns URI, secret, QR data URL; refuses when already confirmed;
   - `confirm(userId, code)` enables, returns 10 recovery codes (hashes stored);
