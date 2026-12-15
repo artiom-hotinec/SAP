@@ -162,29 +162,31 @@ The six public auth routes are limited with `@nestjs/throttler` (stand-in for re
 
 ## Environment
 
-`.env` files are not committed. `ConfigModule` loads `apps/api/.env` first and then the repo-root `.env` (`envFilePath: ['.env', '../../.env']`, relative to the directory the API starts from); the first file that sets a variable wins, and real environment variables beat both files. `prisma.config.ts` loads the repo-root `.env`, which also has the Postgres vars. The root `.env.example` lists every API variable; copy it to `.env` and fill in `JWT_SECRET`.
+`.env` files are not committed. `ConfigModule` loads `apps/api/.env` first and then the repo-root `.env` (`envFilePath: ['.env', '../../.env']`, relative to the directory the API starts from); the first file that sets a variable wins, and real environment variables beat both files. `prisma.config.ts` loads the repo-root `.env`, which also has the Postgres vars. The root `.env.example` lists every API variable; copy it to `.env` and fill in `JWT_SECRET` and `TOTP_ENCRYPTION_KEY`.
 
 The environment is validated once at startup by `validateEnv` (`src/config/env.validation.ts`). If something is wrong, the API does not start and one error lists every bad variable, for example `Invalid environment configuration: - JWT_SECRET: JWT_SECRET should not be empty, JWT_SECRET must be a string`.
 
-| Variable                     | Required | Default                    | Used by                                                                                                                             |
-| ---------------------------- | -------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`               | yes      |                            | `DbService` (PostgreSQL; local DB via `docker compose up -d db`)                                                                    |
-| `JWT_SECRET`                 | yes      |                            | `AuthModule` (signing) and `AuthGuard` (verifying)                                                                                  |
-| `ACCESS_TOKEN_TTL_MINUTES`   | no       | `15`                       | Lifetime of the access JWT in minutes; integer >= 1                                                                                 |
-| `REFRESH_TOKEN_TTL_DAYS`     | no       | `7`                        | Lifetime of a refresh token in days (sliding, renewed on every refresh); integer >= 1                                               |
-| `REFRESH_FAMILY_MAX_DAYS`    | no       | `30`                       | Hard cap in days since sign-in; integer >= 1 and >= `REFRESH_TOKEN_TTL_DAYS`                                                        |
-| `PORT`                       | no       | `3003`                     | `main.ts`; must be an integer from 1 to 65535, a string is converted                                                                |
-| `UPLOADS_DIR`                | no       | `uploads`                  | `StorageService` (relative to the working directory; read at startup)                                                               |
-| `LOG_LEVEL`                  | no       | `log`                      | `main.ts`; one of `error`, `warn`, `log`, `debug`, `verbose`                                                                        |
-| `MAIL_HOST`                  | no       | `localhost`                | `MailModule` SMTP host (Mailpit in dev)                                                                                             |
-| `MAIL_PORT`                  | no       | `1025`                     | SMTP port, 1-65535; must match `MAIL_SMTP_PORT` in dev                                                                              |
-| `MAIL_SECURE`                | no       | `false`                    | `true` for implicit TLS (usually port 465); only `true` / `false` are accepted                                                      |
-| `MAIL_USER`, `MAIL_PASSWORD` | no       |                            | SMTP auth, used only when both are set                                                                                              |
-| `MAIL_FROM`                  | no       | `SAP <no-reply@sap.local>` | `From` header of every mail                                                                                                         |
-| `WEB_URL`                    | no       | `http://localhost:3000`    | Base URL of `apps/web`, used for the link in the confirmation mail                                                                  |
-| `THROTTLE_ENABLED`           | no       | `true`                     | Rate limiting on the auth routes; only `true` / `false` (e2e specs turn it off)                                                     |
-| `THROTTLE_LIMIT_MULTIPLIER`  | no       | `1`                        | Scales every rate limit; a number greater than 0 (`2.5` is fine)                                                                    |
-| `TRUST_PROXY_HOPS`           | no       | `0`                        | Trusted hops for `req.ip`; integer >= 0. `0` in dev (Next adds no client address), `1` in production behind a proxy that appends it |
+| Variable                     | Required | Default                    | Used by                                                                                                                                     |
+| ---------------------------- | -------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`               | yes      |                            | `DbService` (PostgreSQL; local DB via `docker compose up -d db`)                                                                            |
+| `JWT_SECRET`                 | yes      |                            | `AuthModule` (signing) and `AuthGuard` (verifying)                                                                                          |
+| `TOTP_ENCRYPTION_KEY`        | yes      |                            | Encrypts two-factor secrets at rest (AES-256-GCM); base64 of exactly 32 bytes, `openssl rand -base64 32`; changing it breaks stored secrets |
+| `TOTP_ISSUER`                | no       | `SAP`                      | Issuer name shown in authenticator apps                                                                                                     |
+| `ACCESS_TOKEN_TTL_MINUTES`   | no       | `15`                       | Lifetime of the access JWT in minutes; integer >= 1                                                                                         |
+| `REFRESH_TOKEN_TTL_DAYS`     | no       | `7`                        | Lifetime of a refresh token in days (sliding, renewed on every refresh); integer >= 1                                                       |
+| `REFRESH_FAMILY_MAX_DAYS`    | no       | `30`                       | Hard cap in days since sign-in; integer >= 1 and >= `REFRESH_TOKEN_TTL_DAYS`                                                                |
+| `PORT`                       | no       | `3003`                     | `main.ts`; must be an integer from 1 to 65535, a string is converted                                                                        |
+| `UPLOADS_DIR`                | no       | `uploads`                  | `StorageService` (relative to the working directory; read at startup)                                                                       |
+| `LOG_LEVEL`                  | no       | `log`                      | `main.ts`; one of `error`, `warn`, `log`, `debug`, `verbose`                                                                                |
+| `MAIL_HOST`                  | no       | `localhost`                | `MailModule` SMTP host (Mailpit in dev)                                                                                                     |
+| `MAIL_PORT`                  | no       | `1025`                     | SMTP port, 1-65535; must match `MAIL_SMTP_PORT` in dev                                                                                      |
+| `MAIL_SECURE`                | no       | `false`                    | `true` for implicit TLS (usually port 465); only `true` / `false` are accepted                                                              |
+| `MAIL_USER`, `MAIL_PASSWORD` | no       |                            | SMTP auth, used only when both are set                                                                                                      |
+| `MAIL_FROM`                  | no       | `SAP <no-reply@sap.local>` | `From` header of every mail                                                                                                                 |
+| `WEB_URL`                    | no       | `http://localhost:3000`    | Base URL of `apps/web`, used for the link in the confirmation mail                                                                          |
+| `THROTTLE_ENABLED`           | no       | `true`                     | Rate limiting on the auth routes; only `true` / `false` (e2e specs turn it off)                                                             |
+| `THROTTLE_LIMIT_MULTIPLIER`  | no       | `1`                        | Scales every rate limit; a number greater than 0 (`2.5` is fine)                                                                            |
+| `TRUST_PROXY_HOPS`           | no       | `0`                        | Trusted hops for `req.ip`; integer >= 0. `0` in dev (Next adds no client address), `1` in production behind a proxy that appends it         |
 
 Read variables through `ConfigService<Env, true>` and pass `{ infer: true }`, for example `config.get('PORT', { infer: true })`; that gives a typed value without `undefined`. Don't read `process.env` in app code. To add a variable, add it to the `Env` class with its validators and a default if it is optional.
 

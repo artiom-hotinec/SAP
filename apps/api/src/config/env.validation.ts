@@ -11,9 +11,11 @@ import {
   IsUrl,
   Max,
   Min,
+  Validate,
   validateSync,
 } from 'class-validator';
 import { plainToInstance, Transform, Type } from 'class-transformer';
+import { Base64Key32 } from './Base64Key32.validation.js';
 
 export const LOG_LEVELS = ['error', 'warn', 'log', 'debug', 'verbose'] as const;
 export type LogLevelName = (typeof LOG_LEVELS)[number];
@@ -109,6 +111,15 @@ export class Env {
   @IsInt()
   @Min(1)
   REFRESH_FAMILY_MAX_DAYS: number = 30;
+
+  @IsString()
+  @IsNotEmpty()
+  @Validate(Base64Key32)
+  TOTP_ENCRYPTION_KEY!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  TOTP_ISSUER: string = 'SAP';
 }
 
 export function validateEnv(config: Record<string, string | undefined>): Env {
