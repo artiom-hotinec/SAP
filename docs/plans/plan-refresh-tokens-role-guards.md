@@ -53,8 +53,9 @@ Both are missing.
 
     `PATIENT` is not allowed on any clinical or admin route; there is no patient-facing UI or API yet. `SUPER_ADMIN` has no `Provider` row, so it is deliberately not on the patient routes (they would 403 in `getCaller` anyway); this makes the 403 explicit and consistent.
 
-13. **Facility scoping stays where it is** (`facilityId` in services). Roles decide _which routes_, scoping decides _which rows_. Changing scoping is out of scope.
-14. **403 shape.** `RolesGuard` throws `ForbiddenException({ type: 'forbidden-role' })`; documented with `@ApiForbiddenResponse` on the guarded controllers so orval types it.
+13. **"Sign out everywhere" is in scope**: `POST auth/logout-all` (Phase C) and a button (Phase D).
+14. **Facility scoping stays where it is** (`facilityId` in services). Roles decide _which routes_, scoping decides _which rows_. Changing scoping is out of scope.
+15. **403 shape.** `RolesGuard` throws `ForbiddenException({ type: 'forbidden-role' })`; documented with `@ApiForbiddenResponse` on the guarded controllers so orval types it.
 
 ### Existing sessions on deploy
 
@@ -97,12 +98,14 @@ Both are missing.
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Confirm the matrix in decision 12 with the user (open question below).
-- [ ] Tests first: `RolesGuard` unit tests (no metadata allows, matching role allows, other role gets 403 `forbidden-role`, method metadata overrides class metadata, missing session role is denied).
-- [ ] Add `GetSessionInfoDto.role` (`ApiProperty` enum), `src/auth/roles.decorator.ts` (`@Roles`) and `src/auth/roles.guard.ts`; make `AuthGuard` reject a payload without `role`.
-- [ ] Tests first (e2e, extend each controller's spec): a `PATIENT` and a `PROVIDER` get 403 on `facilities` and `device-model` writes; `SUPER_ADMIN` gets through; `PATIENT` gets 403 on patient routes; allowed roles behave as before. Add a helper in `test/helpers` that creates a verified user with a given role (extend `verified-user.ts`).
-- [ ] Apply `@UseGuards(AuthGuard, RolesGuard)` and `@Roles(...)` per the matrix; add `@ApiForbiddenResponse`.
-- [ ] Check the seed scripts (`seed-test-provider.mjs` and friends): the test user `test@gmail.com` must keep working on the pages it uses (it is a provider); add a seeded `SUPER_ADMIN` only if the facilities UI needs one for manual checks (ask first, CLAUDE.md forbids extra dev users).
+- [x] Confirm the matrix in decision 12 with the user: confirmed. Only `SUPER_ADMIN` creates facilities and device models; `PORTAL_ADMIN` reaches patient data.
+- [x] Tests first: `RolesGuard` unit tests (no metadata allows, matching role allows, other role gets 403 `forbidden-role`, method metadata overrides class metadata, missing session role is denied).
+- [x] Add `GetSessionInfoDto.role` (`ApiProperty` enum), `src/auth/roles.decorator.ts` (`@Roles`) and `src/auth/roles.guard.ts`; make `AuthGuard` reject a payload without `role`.
+- [x] Tests first (e2e, extend each controller's spec): a `PATIENT` and a `PROVIDER` get 403 on `facilities` and `device-model` writes; `SUPER_ADMIN` gets through; `PATIENT` gets 403 on patient routes; allowed roles behave as before. Add a helper in `test/helpers` that creates a verified user with a given role (extend `verified-user.ts`).
+- [x] Apply `@UseGuards(AuthGuard, RolesGuard)` and `@Roles(...)` per the matrix; add `@ApiForbiddenResponse`.
+- [x] Check the seed scripts (`seed-test-provider.mjs` and friends): the test user `test@gmail.com` must keep working on the pages it uses (it is a provider); add a seeded `SUPER_ADMIN` only if the facilities UI needs one for manual checks (ask first, CLAUDE.md forbids extra dev users). Done: `seed-test-provider.mjs` now sets role `PROVIDER` (the dev row was `SUPER_ADMIN`, which is not allowed on patient routes); no extra `SUPER_ADMIN` seeded, facilities UI is not available to the test user.
+
+- [x] Tests first, then `POST auth/logout-all` (decision 14): requires `AuthGuard`, calls `revokeAllForUser`, clears both cookies; e2e shows every other session's refresh token fails with 401.
 
 **Definition of Done:** The matrix is enforced by tests; no existing e2e suite regresses.
 
@@ -116,6 +119,7 @@ Both are missing.
 - [ ] Add the single-flight refresh interceptor to `shared/api/api-instance.ts` (decision 9); on failure clear the query cache and go to `ROUTES.signIn`. No retry loop: one retry per request.
 - [ ] Verify `proxy.ts` needs no change (the access cookie lives as long as the refresh one, decision 5). Add a short comment there saying why.
 - [ ] Handle 403 `forbidden-role`: a generic "no access" state instead of a broken page (no new design; reuse the existing error pattern, check `apps/web/CLAUDE.md`).
+- [ ] Add a "Sign out everywhere" button that calls `auth/logout-all` and lands on `ROUTES.signIn`.
 - [ ] Hide navigation entries the role cannot open (read the role from the session query, per FSD place it in `entities/session` or wherever the session already lives). UI hiding is cosmetic; the API is the enforcement.
 - [ ] Browser check with Playwright MCP as `test@gmail.com` / `1234`: shorten `ACCESS_TOKEN_TTL_MINUTES` to a few seconds locally, confirm a page keeps working after expiry, then sign out and confirm both cookies are gone. Do not create users.
 
@@ -135,15 +139,17 @@ Both are missing.
 
 **Definition of Done:** No doc describes the old 1-day single-token flow.
 
-## Open questions
+## Open questions (all answered)
+
+Answers: (1) yes, only `SUPER_ADMIN` creates facilities and devices, `PORTAL_ADMIN` reaches patient data; (2) 15 min / 7 d / 30 d is fine; (3) yes, add "sign out everywhere".
 
 1. Is the access matrix in decision 12 right? In particular: may `PORTAL_ADMIN` create facilities or devices (currently proposed: facilities `SUPER_ADMIN` only), and should a `PORTAL_ADMIN` reach patient data?
 2. Is a 15-min / 7-day / 30-day split acceptable, or should the access token be longer for clinical staff using long sessions?
-3. Do you want a "sign out everywhere" button now? The backend already supports it (`revokeAllForUser`); only a route and a button are missing. Left out of this plan.
+3. Do you want a "sign out everywhere" button now? The backend already supports it (`revokeAllForUser`); only a route and a button are missing. Now in scope (decision 14).
 
 ## Out of scope
 
 - Redis, access-token denylist, immediate revocation of the 15-min JWT (item 8).
-- 2FA, OAuth, device/session list UI.
+- 2FA, OAuth, device/session list UI (a plain "sign out everywhere" is in scope).
 - Changing facility scoping in services (decision 13).
 - A patient-facing API for the `PATIENT` role.
