@@ -57,6 +57,7 @@
 
 15. **Status.** `GET /user` gains `twoFactorEnabled: boolean` (and `recoveryCodesLeft: number` only while enabled), so the settings page needs no extra route.
 16. **Side effects.** Enabling or disabling sends a security mail (`two-factor-enabled.ts`, `two-factor-disabled.ts`, same pattern and failure handling as `password-changed`: log a generic warning, never the address). Disabling and regenerating also call `revokeAllForUser` **except for the current session's family**; if that is awkward with the current service API, revoke all and let the user sign in again (decide in Phase B, document the choice).
+    **Decided in Phase B:** keep the current session, revoke the others. `RefreshTokenService.revokeOthers(userId, refreshCookie)` revokes every family of the user except the one of the `refresh-token` cookie; a missing, unknown or foreign cookie fails closed to revoke-all. It runs after `disable` and `recovery-codes` succeed (not on `setup` / `enable`, and not when the password or code is refused).
 
 ### Existing users on deploy
 
@@ -77,13 +78,13 @@
   - `TwoFactorChallenge` (decision 10, index on `userId`).
 - [x] Add `TOTP_ENCRYPTION_KEY` (required, base64 decoding to exactly 32 bytes) and `TOTP_ISSUER` (default `SAP`) to `env.validation.ts` and `.env.example`; extend `env.validation.spec.ts` (missing key, wrong length, valid key). Add a fixed test key wherever the e2e env is set up.
 - [x] Tests first, then `src/auth/tokens/secret-box.ts` (`encrypt` / `decrypt`, AES-256-GCM, `v1:` prefix): round trip, different ciphertext for the same input (random IV), tampered ciphertext or tag throws, wrong key throws.
-- [ ] Tests first, then `src/two-factor/two-factor.service.ts` (module `TwoFactorModule`, sibling of `refresh-token/`):
+- [x] Tests first, then `src/two-factor/two-factor.service.ts` (module `TwoFactorModule`, sibling of `refresh-token/`):
   - `beginSetup(userId)` stores an unconfirmed secret and returns URI, secret, QR data URL; refuses when already confirmed;
   - `confirm(userId, code)` enables, returns 10 recovery codes (hashes stored);
   - `verifyCode(userId, code)`: accepts the current and adjacent step, rejects others, rejects a replayed step (also under two parallel calls), accepts a recovery code once and never twice, returns which kind was used;
   - `disable(userId)`, `regenerateRecoveryCodes(userId)`, `status(userId)`;
   - challenge helpers: `createChallenge(userId)` (replaces open ones), `consumeChallenge(raw)` / `recordFailure(raw)` (5-attempt cap, expiry, single use).
-- [ ] Recovery code generator + formatter/normalizer (case-insensitive, ignores dashes and spaces) with unit tests.
+- [x] Recovery code generator + formatter/normalizer (case-insensitive, ignores dashes and spaces) with unit tests.
 
 **Tests:** unit tests above; `zz-schema.e2e-spec.ts` still passes after the migration.
 
@@ -95,12 +96,12 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first (e2e, `test/two-factor.e2e-spec.ts`; generate valid codes with `otplib` from the secret the setup response returns): setup returns URI/secret/QR; enable with a wrong code fails and leaves 2FA off; enable with a right code returns 10 distinct codes in the expected format; setup again after enabling is 409; disable needs the right password **and** a valid code (recovery code accepted, then consumed); regenerate invalidates the old codes; all routes need `AuthGuard` (401 without a session); wrong password/code is throttled (429 with `Retry-After`).
-- [ ] DTOs with Swagger (`@ApiOkResponse`, `@ApiUnauthorizedResponse`, `@ApiConflictResponse`, `@TooManyRequests()`) in `src/two-factor/dto.ts`; controller `TwoFactorController` at `auth/2fa` (or routes in `AuthController` if the throttler setup there is simpler; keep the files small either way).
-- [ ] Per-user throttle tracker for the sensitive routes (extend `account-tracker.ts` or add `user-tracker.ts`; unit test it).
-- [ ] Mail templates `two-factor-enabled.ts` / `two-factor-disabled.ts` (+ spec like `password-changed.spec.ts`) and a `TwoFactorNotifier` wrapper that swallows and logs mail failures generically.
-- [ ] Add `twoFactorEnabled` / `recoveryCodesLeft` to the `GET /user` DTO and service; extend `user.e2e-spec.ts`.
-- [ ] Decide and implement the session handling from decision 16; note the choice in this plan.
+- [x] Tests first (e2e, `test/two-factor.e2e-spec.ts`; generate valid codes with `otplib` from the secret the setup response returns): setup returns URI/secret/QR; enable with a wrong code fails and leaves 2FA off; enable with a right code returns 10 distinct codes in the expected format; setup again after enabling is 409; disable needs the right password **and** a valid code (recovery code accepted, then consumed); regenerate invalidates the old codes; all routes need `AuthGuard` (401 without a session); wrong password/code is throttled (429 with `Retry-After`).
+- [x] DTOs with Swagger (`@ApiOkResponse`, `@ApiUnauthorizedResponse`, `@ApiConflictResponse`, `@TooManyRequests()`) in `src/two-factor/dto.ts`; controller `TwoFactorController` at `auth/2fa` (or routes in `AuthController` if the throttler setup there is simpler; keep the files small either way).
+- [x] Per-user throttle tracker for the sensitive routes (extend `account-tracker.ts` or add `user-tracker.ts`; unit test it).
+- [x] Mail templates `two-factor-enabled.ts` / `two-factor-disabled.ts` (+ spec like `password-changed.spec.ts`) and a `TwoFactorNotifier` wrapper that swallows and logs mail failures generically.
+- [x] Add `twoFactorEnabled` / `recoveryCodesLeft` to the `GET /user` DTO and service; extend `user.e2e-spec.ts`.
+- [x] Decide and implement the session handling from decision 16; note the choice in this plan.
 
 **Definition of Done:** All e2e tests above pass; existing auth, user and rate-limiting suites still pass.
 
