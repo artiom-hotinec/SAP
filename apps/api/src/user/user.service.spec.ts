@@ -19,12 +19,16 @@ const setup = (verify: (plain: string) => boolean) => {
   const refreshTokenService = {
     revokeAllForUser: vi.fn().mockResolvedValue(undefined),
   };
+  const twoFactorService = {
+    status: vi.fn().mockResolvedValue({ enabled: false, recoveryCodesLeft: 0 }),
+  };
   const service = new UserService(
     db as never,
     passwordService,
     refreshTokenService as never,
+    twoFactorService as never,
   );
-  return { service, db, tx, refreshTokenService };
+  return { service, db, tx, refreshTokenService, twoFactorService };
 };
 
 const dto = { oldPassword: 'old', newPassword: 'new-password' };
@@ -66,5 +70,56 @@ describe('UserService.changePassword', () => {
     );
     expect(db.$transaction).not.toHaveBeenCalled();
     expect(refreshTokenService.revokeAllForUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('UserService.getUserById', () => {
+  const row = { id: 'user-1', email: 'a@example.com', role: 'USER' };
+
+  it('reports 2FA off with no recovery codes', async () => {
+    const { service, db } = setup(() => true);
+    db.user.findFirstOrThrow.mockResolvedValue(row);
+
+    await expect(service.getUserById('user-1')).resolves.toEqual({
+      ...row,
+      twoFactorEnabled: false,
+      recoveryCodesLeft: 0,
+    });
+  });
+
+  it('maps the status of the two-factor service', async () => {
+    const { service, db, twoFactorService } = setup(() => true);
+    db.user.findFirstOrThrow.mockResolvedValue(row);
+    twoFactorService.status.mockResolvedValue({
+      enabled: true,
+      recoveryCodesLeft: 7,
+    });
+
+    const result = await service.getUserById('user-1');
+
+    expect(result.twoFactorEnabled).toBe(true);
+    expect(result.recoveryCodesLeft).toBe(7);
+    expect(result).not.toHaveProperty('enabled');
+  });
+
+  it('asks for the status of the requested user and keeps the user fields', async () => {
+    const { service, db, twoFactorService } = setup(() => true);
+    db.user.findFirstOrThrow.mockResolvedValue(row);
+
+    const result = await service.getUserById('user-1');
+
+    expect(db.user.findFirstOrThrow).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'user-1' } }),
+    );
+    expect(twoFactorService.status).toHaveBeenCalledWith('user-1');
+    expect(result).toMatchObject(row);
+  });
+
+  it('does not ask for the status when the user does not exist', async () => {
+    const { service, db, twoFactorService } = setup(() => true);
+    db.user.findFirstOrThrow.mockRejectedValue(new Error('not found'));
+
+    await expect(service.getUserById('missing')).rejects.toThrow('not found');
+    expect(twoFactorService.status).not.toHaveBeenCalled();
   });
 });
