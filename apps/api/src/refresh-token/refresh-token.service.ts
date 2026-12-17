@@ -130,4 +130,22 @@ export class RefreshTokenService {
       data: { revokedAt: new Date() },
     });
   }
+
+  async revokeOthers(userId: string, currentRaw?: string): Promise<void> {
+    const current = currentRaw
+      ? await this.db.refreshToken.findUnique({
+          where: { tokenHash: hashToken(currentRaw) },
+          select: { familyId: true, userId: true },
+        })
+      : null;
+
+    if (!current || current.userId !== userId) {
+      return this.revokeAllForUser(userId);
+    }
+
+    await this.db.refreshToken.updateMany({
+      where: { userId, revokedAt: null, familyId: { not: current.familyId } },
+      data: { revokedAt: new Date() },
+    });
+  }
 }

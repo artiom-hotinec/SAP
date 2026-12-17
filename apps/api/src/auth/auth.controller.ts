@@ -13,7 +13,6 @@ import {
 import {
   ApiCreatedResponse,
   ApiOkResponse,
-  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
@@ -34,21 +33,13 @@ import { AuthGuard } from './guards/auth.guard.js';
 import { AuthThrottlerGuard } from './guards/auth-throttler.guard.js';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { readCookie } from './cookies/read-cookie.js';
+import { TooManyRequests } from '../common/too-many-requests.decorator.js';
 
 const MINUTE = 60_000;
 
-const TooManyRequests = () =>
-  ApiTooManyRequestsResponse({
-    description: 'Rate limit exceeded. Retry-After header = seconds to wait.',
-    schema: {
-      type: 'object',
-      properties: { type: { type: 'string', example: 'too-many-requests' } },
-    },
-  });
-
 @Controller('auth')
 @UseGuards(AuthThrottlerGuard)
-@SkipThrottle({ account: true })
+@SkipThrottle({ account: true, user: true })
 export class AuthController {
   constructor(
     private authService: AuthService,
