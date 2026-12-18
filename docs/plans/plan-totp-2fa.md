@@ -141,11 +141,11 @@
 **Impacts:** Docs
 **Tasks:**
 
-- [ ] `apps/api/CLAUDE.md`: the three new models, `TwoFactorModule`, `secret-box`, the route table (including the changed `login` response and `2fa/login`), `mfa-challenge` cookie, the new env vars and the key-handling note (do not lose or rotate `TOTP_ENCRYPTION_KEY` without a migration; losing it locks every 2FA user out).
-- [ ] `apps/web/CLAUDE.md`: the two-step sign-in and the 2FA settings slice.
-- [ ] Root `CLAUDE.md` data-flow paragraph: the third cookie (`mfa-challenge`, path `/api/auth`, 5 min) and the 2FA step before the session cookies; the browser-testing note that the test user must have 2FA off when finished.
-- [ ] `docs/notes/backend-improvements.md`: mark item 7 done with a link to this plan.
-- [ ] `DRAFT.md` and the READMEs only if they describe the login flow.
+- [x] `apps/api/CLAUDE.md`: the three new models, `TwoFactorModule`, `secret-box`, the route table (including the changed `login` response and `2fa/login`), `mfa-challenge` cookie, the new env vars and the key-handling note (do not lose or rotate `TOTP_ENCRYPTION_KEY` without a migration; losing it locks every 2FA user out).
+- [x] `apps/web/CLAUDE.md`: the two-step sign-in and the 2FA settings slice.
+- [x] Root `CLAUDE.md` data-flow paragraph: the third cookie (`mfa-challenge`, path `/api/auth`, 5 min) and the 2FA step before the session cookies; the browser-testing note that the test user must have 2FA off when finished.
+- [x] `docs/notes/backend-improvements.md`: mark item 7 done with a link to this plan.
+- [x] `DRAFT.md` and the READMEs only if they describe the login flow.
 
 **Definition of Done:** No doc describes login as a single step for every account.
 
