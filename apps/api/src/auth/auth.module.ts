@@ -15,6 +15,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { accountTracker } from './guards/account-tracker.js';
 import { RefreshTokenModule } from '../refresh-token/refresh-token.module.js';
 import { userTracker } from './guards/user-tracker.js';
+import { TwoFactorModule } from '../two-factor/two-factor.module.js';
 
 const MINUTE = 60_000;
 
@@ -24,6 +25,7 @@ const MINUTE = 60_000;
     MailModule,
     PasswordModule,
     UserModule,
+    TwoFactorModule,
     RefreshTokenModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],

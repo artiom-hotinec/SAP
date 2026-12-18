@@ -232,4 +232,28 @@ export class TwoFactorService {
     });
     return claimed.count === 1;
   }
+
+  async claimAttempt(raw: string): Promise<{ userId: string } | null> {
+    const [row] = await this.db.twoFactorChallenge.updateManyAndReturn({
+      where: {
+        tokenHash: hashToken(raw),
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+        attempts: { lt: MAX_CHALLENGE_ATTEMPTS },
+      },
+      data: { attempts: { increment: 1 } },
+      select: { userId: true },
+    });
+
+    return row ?? null;
+  }
+
+  async completeChallenge(raw: string): Promise<boolean> {
+    const { count } = await this.db.twoFactorChallenge.updateMany({
+      where: { tokenHash: hashToken(raw), usedAt: null },
+      data: { usedAt: new Date() },
+    });
+
+    return count === 1;
+  }
 }

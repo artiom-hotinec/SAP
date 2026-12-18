@@ -344,11 +344,14 @@ describe('Two-factor management routes (e2e)', () => {
         .set('Cookie', [session.cookie, session.refresh])
         .send(body);
 
-    /** Two signed-in sessions of one user with 2FA on. */
+    /**
+     * Two signed-in sessions of one user with 2FA on. The second session signs
+     * in first: with 2FA on, a login needs the code and is a different flow.
+     */
     const twoSessions = async () => {
       const a = await newSession();
-      const { secret } = await enable(a);
       const b = await signInAgain(a);
+      const { secret } = await enable(a);
       return { a, b, secret };
     };
 

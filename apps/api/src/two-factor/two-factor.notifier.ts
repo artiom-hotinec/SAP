@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { MailService } from '../mail/mail.service.js';
 import { twoFactorEnabledTemplate } from '../mail/templates/two-factor-enabled.js';
 import { twoFactorDisabledTemplate } from '../mail/templates/two-factor-disabled.js';
+import { recoveryCodeUsedTemplate } from '../mail/templates/recovery-code-used.js';
 
 @Injectable()
 export class TwoFactorNotifier {
@@ -26,5 +27,9 @@ export class TwoFactorNotifier {
 
   disabled(to: string) {
     return this.send(to, twoFactorDisabledTemplate());
+  }
+
+  recoveryCodeUsed(to: string, left: number) {
+    return this.send(to, recoveryCodeUsedTemplate(left));
   }
 }

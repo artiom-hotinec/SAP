@@ -237,6 +237,33 @@ describe('Auth (e2e)', () => {
       expectValidJwt(tokenFromCookie(res));
     });
 
+    it('answers { twoFactorRequired: false } and sets both session cookies without 2FA', async () => {
+      const res = await http()
+        .post('/auth/login')
+        .send({ email, password: PASSWORD })
+        .expect(200);
+
+      expect(res.body).toEqual({ twoFactorRequired: false });
+      const cookies = ([] as string[]).concat(res.headers['set-cookie'] ?? []);
+      const named = (name: string) =>
+        cookies.find((c) => c.startsWith(`${name}=`));
+      expect(named('access-token')).toBeDefined();
+      expect(named('refresh-token')).toMatch(/;\s*Path=\/api\/auth(;|$)/);
+      expect(named('mfa-challenge')).toBeUndefined();
+    });
+
+    it('creates no two-factor challenge without 2FA', async () => {
+      await http()
+        .post('/auth/login')
+        .send({ email, password: PASSWORD })
+        .expect(200);
+
+      const user = await db.user.findUniqueOrThrow({ where: { email } });
+      expect(
+        await db.twoFactorChallenge.count({ where: { userId: user.id } }),
+      ).toBe(0);
+    });
+
     it('does not leak the password or hash in the response', async () => {
       const res = await http()
         .post('/auth/login')

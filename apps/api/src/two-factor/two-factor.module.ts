@@ -11,7 +11,7 @@ import { RefreshTokenModule } from '../refresh-token/refresh-token.module.js';
 @Module({
   imports: [DbModule, PasswordModule, MailModule, RefreshTokenModule],
   providers: [TwoFactorService, ReauthService, TwoFactorNotifier],
-  exports: [TwoFactorService],
+  exports: [TwoFactorService, TwoFactorNotifier],
   controllers: [TwoFactorController],
 })
 export class TwoFactorModule {}
