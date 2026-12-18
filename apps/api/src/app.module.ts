@@ -21,6 +21,7 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.
 import { RequestIdMiddleware } from './common/request-context/request-id.middleware.js';
 import { MailModule } from './mail/mail.module.js';
 import { RefreshTokenModule } from './refresh-token/refresh-token.module.js';
+import { TwoFactorModule } from './two-factor/two-factor.module.js';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { RefreshTokenModule } from './refresh-token/refresh-token.module.js';
     PatientNoteModule,
     MailModule,
     RefreshTokenModule,
+    TwoFactorModule,
   ],
   controllers: [AppController],
   providers: [

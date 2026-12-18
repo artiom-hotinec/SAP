@@ -23,11 +23,11 @@
 
 ## Description
 
-Backend of the SAP portal, built with [Nest](https://github.com/nestjs/nest), Prisma 7 and PostgreSQL. It serves auth (15-min JWT in an httpOnly `access-token` cookie plus a rotating `refresh-token` cookie, role guards), the current user, dashboard statistics facilities (list with search/sort, create, update, delete), providers (list with search/sort, get by id) and patients (list with search/sort/filter, create with clinical info and device, update, delete, photo; plus documents, notes and messages per patient).
+Backend of the SAP portal, built with [Nest](https://github.com/nestjs/nest), Prisma 7 and PostgreSQL. It serves auth (15-min JWT in an httpOnly `access-token` cookie plus a rotating `refresh-token` cookie, optional TOTP 2FA with recovery codes as a second login step, role guards), the current user, dashboard statistics facilities (list with search/sort, create, update, delete), providers (list with search/sort, get by id) and patients (list with search/sort/filter, create with clinical info and device, update, delete, photo; plus documents, notes and messages per patient).
 
 - Interactive API docs (Swagger UI): `http://localhost:3003/api/docs`; OpenAPI YAML: `http://localhost:3003/api/docs-yaml` (the web client is generated from it)
 - Endpoints, auth, environment variables and conventions: see [`CLAUDE.md`](./CLAUDE.md)
-- Database: `prisma/schema.prisma` and `prisma/migrations/`; start a local PostgreSQL from the repo root with `docker compose up -d db`. Required env: `DATABASE_URL` and `JWT_SECRET` (optional `PORT`, default `3003`, and `UPLOADS_DIR`); they are validated at startup, see the environment notes in `CLAUDE.md`
+- Database: `prisma/schema.prisma` and `prisma/migrations/`; start a local PostgreSQL from the repo root with `docker compose up -d db`. Required env: `DATABASE_URL`, `JWT_SECRET` and `TOTP_ENCRYPTION_KEY` (optional `PORT`, default `3003`, `UPLOADS_DIR` and `TOTP_ISSUER`); they are validated at startup, see the environment notes in `CLAUDE.md`
 - Design notes on the data model: [`docs/db-entities.md`](./docs/db-entities.md)
 
 ## Project setup

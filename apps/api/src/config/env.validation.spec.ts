@@ -3,6 +3,7 @@ import { validateEnv } from './env.validation.js';
 const valid = {
   DATABASE_URL: 'postgresql://sap:sap@localhost:5436/sap',
   JWT_SECRET: 'test-secret',
+  TOTP_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
 };
 
 describe('validateEnv', () => {
@@ -72,6 +73,60 @@ describe('validateEnv', () => {
       );
     },
   );
+
+  describe('two-factor', () => {
+    it('accepts a base64 key of 32 bytes', () => {
+      expect(validateEnv(valid).TOTP_ENCRYPTION_KEY).toBe(
+        valid.TOTP_ENCRYPTION_KEY,
+      );
+    });
+
+    it('throws a message naming TOTP_ENCRYPTION_KEY when it is missing', () => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { TOTP_ENCRYPTION_KEY: _omit, ...config } = valid;
+
+      expect(() => validateEnv(config)).toThrow(/TOTP_ENCRYPTION_KEY/);
+    });
+
+    it('treats an empty TOTP_ENCRYPTION_KEY as missing', () => {
+      expect(() => validateEnv({ ...valid, TOTP_ENCRYPTION_KEY: '' })).toThrow(
+        /TOTP_ENCRYPTION_KEY/,
+      );
+    });
+
+    it.each([16, 31, 33, 64])(
+      'rejects a key that decodes to %i bytes',
+      (size) => {
+        const key = Buffer.alloc(size, 1).toString('base64');
+
+        expect(() =>
+          validateEnv({ ...valid, TOTP_ENCRYPTION_KEY: key }),
+        ).toThrow(/TOTP_ENCRYPTION_KEY/);
+      },
+    );
+
+    it('rejects a value that is not base64', () => {
+      expect(() =>
+        validateEnv({ ...valid, TOTP_ENCRYPTION_KEY: 'not base64!!' }),
+      ).toThrow(/TOTP_ENCRYPTION_KEY/);
+    });
+
+    it('defaults TOTP_ISSUER to SAP', () => {
+      expect(validateEnv(valid).TOTP_ISSUER).toBe('SAP');
+    });
+
+    it('keeps an explicit TOTP_ISSUER', () => {
+      expect(validateEnv({ ...valid, TOTP_ISSUER: 'Acme' }).TOTP_ISSUER).toBe(
+        'Acme',
+      );
+    });
+
+    it('rejects an empty TOTP_ISSUER', () => {
+      expect(() => validateEnv({ ...valid, TOTP_ISSUER: '' })).toThrow(
+        /TOTP_ISSUER/,
+      );
+    });
+  });
 
   describe('mail', () => {
     it('applies the Mailpit-friendly defaults', () => {

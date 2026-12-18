@@ -3,9 +3,10 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
-import { DbService } from './../src/db/db.service.js';
-import type { UserDto } from './../src/user/dto.js';
+import { AppModule } from '../src/app.module.js';
+import { DbService } from '../src/db/db.service.js';
+import type { UserDto } from '../src/user/dto.js';
+import { hashRecoveryCode } from '../src/auth/tokens/recovery-code.js';
 import { createVerifiedUser } from './helpers/verified-user.js';
 
 /**
@@ -141,6 +142,129 @@ describe('User (e2e)', () => {
       const raw = res.body as Record<string, unknown>;
       expect(raw.passwordHash).toBeUndefined();
       expect(raw.salt).toBeUndefined();
+    });
+
+    describe('two-factor fields', () => {
+      const getMe = async (cookie: string) =>
+        (await http().get('/user').set('Cookie', cookie).expect(200))
+          .body as UserDto;
+
+      /** Writes the 2FA rows directly so the spec stays about GET /user. */
+      async function seedTotp(
+        userId: string,
+        opts: { confirmed: boolean; codes?: number; used?: number },
+      ) {
+        await db.userTotp.create({
+          data: {
+            userId,
+            secretEnc: 'v1:not-a-real-secret',
+            confirmedAt: opts.confirmed ? new Date() : null,
+          },
+        });
+        const total = opts.codes ?? 0;
+        await db.recoveryCode.createMany({
+          data: Array.from({ length: total }, (_, i) => ({
+            userId,
+            codeHash: hashRecoveryCode(`${userId}-${i}`),
+            usedAt: i < (opts.used ?? 0) ? new Date() : null,
+          })),
+        });
+      }
+
+      it('is off with no recovery codes for a new user', async () => {
+        const { cookie } = await createUser();
+
+        const body = await getMe(cookie);
+
+        expect(body.twoFactorEnabled).toBe(false);
+        expect(body.recoveryCodesLeft).toBe(0);
+      });
+
+      it('is on with 10 recovery codes once confirmed', async () => {
+        const { cookie } = await createUser();
+        const { id } = await getMe(cookie);
+        await seedTotp(id, { confirmed: true, codes: 10 });
+
+        const body = await getMe(cookie);
+
+        expect(body.twoFactorEnabled).toBe(true);
+        expect(body.recoveryCodesLeft).toBe(10);
+      });
+
+      it('does not count used recovery codes', async () => {
+        const { cookie } = await createUser();
+        const { id } = await getMe(cookie);
+        await seedTotp(id, { confirmed: true, codes: 10, used: 1 });
+
+        const body = await getMe(cookie);
+
+        expect(body.twoFactorEnabled).toBe(true);
+        expect(body.recoveryCodesLeft).toBe(9);
+      });
+
+      it('is off while the setup is not confirmed', async () => {
+        const { cookie } = await createUser();
+        const { id } = await getMe(cookie);
+        await seedTotp(id, { confirmed: false });
+
+        const body = await getMe(cookie);
+
+        expect(body.twoFactorEnabled).toBe(false);
+        expect(body.recoveryCodesLeft).toBe(0);
+      });
+
+      it('goes back to off after the rows are removed', async () => {
+        const { cookie } = await createUser();
+        const { id } = await getMe(cookie);
+        await seedTotp(id, { confirmed: true, codes: 10 });
+        await db.recoveryCode.deleteMany({ where: { userId: id } });
+        await db.userTotp.delete({ where: { userId: id } });
+
+        const body = await getMe(cookie);
+
+        expect(body.twoFactorEnabled).toBe(false);
+        expect(body.recoveryCodesLeft).toBe(0);
+      });
+
+      it('does not take the 2FA state of another user', async () => {
+        const first = await createUser('first');
+        const second = await createUser('second');
+        const { id } = await getMe(first.cookie);
+        await seedTotp(id, { confirmed: true, codes: 10 });
+
+        const other = await getMe(second.cookie);
+
+        expect(other.twoFactorEnabled).toBe(false);
+        expect(other.recoveryCodesLeft).toBe(0);
+        expect((await getMe(first.cookie)).twoFactorEnabled).toBe(true);
+      });
+
+      it('does not leak the secret or the code hashes', async () => {
+        const { cookie } = await createUser();
+        const { id } = await getMe(cookie);
+        await seedTotp(id, { confirmed: true, codes: 10 });
+
+        const res = await http().get('/user').set('Cookie', cookie).expect(200);
+
+        const text = JSON.stringify(res.body).toLowerCase();
+        expect(text).not.toContain('secret');
+        expect(text).not.toContain('not-a-real-secret');
+        expect(text).not.toContain('codehash');
+        expect(Object.keys(res.body as object).sort()).toEqual(
+          [
+            'avatar',
+            'email',
+            'firstName',
+            'id',
+            'lastName',
+            'phone',
+            'recoveryCodesLeft',
+            'role',
+            'twoFactorEnabled',
+            'unitsPreference',
+          ].sort(),
+        );
+      });
     });
   });
 

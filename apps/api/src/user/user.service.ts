@@ -7,6 +7,7 @@ import { DbService } from '../db/db.service.js';
 import { ChangePasswordBodyDto } from './dto.js';
 import { PasswordService } from '../password/password.service.js';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
+import { TwoFactorService } from '../two-factor/two-factor.service.js';
 
 @Injectable()
 export class UserService {
@@ -14,6 +15,7 @@ export class UserService {
     private db: DbService,
     private passwordService: PasswordService,
     private refreshTokenService: RefreshTokenService,
+    private twoFactorService: TwoFactorService,
   ) {}
 
   async create(email: string, passwordHash: string, salt: string) {
@@ -29,7 +31,7 @@ export class UserService {
   }
 
   async getUserById(userId: string) {
-    return this.db.user.findFirstOrThrow({
+    const user = await this.db.user.findFirstOrThrow({
       where: { id: userId },
       select: {
         id: true,
@@ -42,6 +44,10 @@ export class UserService {
         role: true,
       },
     });
+    const { enabled, recoveryCodesLeft } =
+      await this.twoFactorService.status(userId);
+
+    return { ...user, twoFactorEnabled: enabled, recoveryCodesLeft };
   }
 
   async changePassword(id: string, dto: ChangePasswordBodyDto) {

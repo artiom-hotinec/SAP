@@ -3,7 +3,7 @@ import { DbService } from '../db/db.service.js';
 import { ConfigService } from '@nestjs/config';
 import { Env } from '../config/env.validation.js';
 import { randomUUID } from 'node:crypto';
-import { generateRawToken, hashToken } from '../auth/token.helper.js';
+import { generateRawToken, hashToken } from '../auth/tokens/token.helper.js';
 import { Prisma } from '../generated/prisma/client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000; // 86_400_000 ms in one day
@@ -127,6 +127,24 @@ export class RefreshTokenService {
   private async revokeByFamilyId(familyId: string): Promise<void> {
     await this.db.refreshToken.updateMany({
       where: { familyId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  async revokeOthers(userId: string, currentRaw?: string): Promise<void> {
+    const current = currentRaw
+      ? await this.db.refreshToken.findUnique({
+          where: { tokenHash: hashToken(currentRaw) },
+          select: { familyId: true, userId: true },
+        })
+      : null;
+
+    if (!current || current.userId !== userId) {
+      return this.revokeAllForUser(userId);
+    }
+
+    await this.db.refreshToken.updateMany({
+      where: { userId, revokedAt: null, familyId: { not: current.familyId } },
       data: { revokedAt: new Date() },
     });
   }

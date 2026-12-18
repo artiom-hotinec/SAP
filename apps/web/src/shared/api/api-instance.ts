@@ -13,7 +13,12 @@ export const apiInstance = axios.create({
 });
 
 /** Routes where a 401 is a real answer, not an expired access token. */
-const NO_REFRESH_URLS = ['/auth/login', '/auth/refresh', '/auth/logout'];
+const NO_REFRESH_URLS = [
+  '/auth/login',
+  '/auth/2fa/login',
+  '/auth/refresh',
+  '/auth/logout',
+];
 const SIGN_IN_PATH = '/sign-in';
 /** Pages that work without a session; a failed refresh must not bounce them. */
 const SIGNED_OUT_PATHS = [

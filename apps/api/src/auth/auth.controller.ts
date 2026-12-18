@@ -12,12 +12,12 @@ import {
 } from '@nestjs/common';
 import {
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
-  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { CookieService } from './cookie.service.js';
+import { CookieService } from './cookies/cookie.service.js';
 import { AuthService } from './auth.service.js';
 import {
   ConfirmEmailBodyDto,
@@ -26,29 +26,23 @@ import {
   ResendConfirmationBodyDto,
   ResetPasswordBodyDto,
   SignInBodyDto,
+  TwoFactorLoginBodyDto,
+  SignInResponseDto,
   SignUpBodyDto,
   SignUpResponseDto,
 } from './dto.js';
-import { SessionInfo } from './session-info.decorator.js';
-import { AuthGuard } from './auth.guard.js';
-import { AuthThrottlerGuard } from './auth-throttler.guard.js';
+import { SessionInfo } from './decorators/session-info.decorator.js';
+import { AuthGuard } from './guards/auth.guard.js';
+import { AuthThrottlerGuard } from './guards/auth-throttler.guard.js';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
-import { readCookie } from './read-cookie.js';
+import { readCookie } from './cookies/read-cookie.js';
+import { TooManyRequests } from '../common/too-many-requests.decorator.js';
 
 const MINUTE = 60_000;
 
-const TooManyRequests = () =>
-  ApiTooManyRequestsResponse({
-    description: 'Rate limit exceeded. Retry-After header = seconds to wait.',
-    schema: {
-      type: 'object',
-      properties: { type: { type: 'string', example: 'too-many-requests' } },
-    },
-  });
-
 @Controller('auth')
 @UseGuards(AuthThrottlerGuard)
-@SkipThrottle({ account: true })
+@SkipThrottle({ account: true, user: true })
 export class AuthController {
   constructor(
     private authService: AuthService,
@@ -67,18 +61,51 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: MINUTE } })
   @TooManyRequests()
   @SkipThrottle({ account: false }) // email bucket back on for login only
-  @ApiOkResponse()
+  @ApiOkResponse({ type: SignInResponseDto })
+  @ApiForbiddenResponse()
   @HttpCode(HttpStatus.OK)
   async signIn(
     @Body() body: SignInBodyDto,
     @Res({ passthrough: true }) res: Response,
-  ) {
-    const { accessToken, refreshToken } = await this.authService.signIn(
-      body.email,
-      body.password,
-    );
+  ): Promise<SignInResponseDto> {
+    const result = await this.authService.signIn(body.email, body.password);
 
+    if (result.twoFactorRequired) {
+      // password was right, the second factor is still missing: no session yet
+      this.cookieService.setChallenge(res, result.challenge);
+      return { twoFactorRequired: true };
+    }
+
+    const { accessToken, refreshToken } = result;
     this.cookieService.setSession(res, { accessToken, refreshToken });
+    return { twoFactorRequired: false };
+  }
+
+  @Post('2fa/login')
+  @Throttle({ default: { limit: 10, ttl: MINUTE } })
+  @TooManyRequests()
+  @ApiOkResponse({ type: SignInResponseDto })
+  @ApiUnauthorizedResponse({
+    description:
+      'No valid challenge (plain 401) or wrong code ({ type: "invalid-2fa-code" })',
+  })
+  @HttpCode(HttpStatus.OK)
+  async completeTwoFactorLogin(
+    @Req() req: Request,
+    @Body() body: TwoFactorLoginBodyDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SignInResponseDto> {
+    const challenge = readCookie(req, CookieService.challengeKey);
+    if (!challenge) {
+      throw new UnauthorizedException();
+    }
+
+    const { accessToken, refreshToken } =
+      await this.authService.completeTwoFactorLogin(challenge, body.code);
+
+    this.cookieService.clearChallenge(res);
+    this.cookieService.setSession(res, { accessToken, refreshToken });
+    return { twoFactorRequired: false };
   }
 
   @Post('logout')
@@ -156,7 +183,8 @@ export class AuthController {
       const tokens = await this.authService.refresh(raw);
       this.cookieService.setSession(res, tokens);
     } catch (e) {
-      this.cookieService.clearSession(res);
+      // keep a 2FA challenge in progress: the user has no session at that point
+      this.cookieService.clearSession(res, { keepChallenge: true });
       throw e;
     }
   }

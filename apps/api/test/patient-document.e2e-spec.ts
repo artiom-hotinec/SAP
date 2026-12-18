@@ -8,9 +8,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { DbService } from './../src/db/db.service.js';
-import type { UserRole } from './../src/generated/prisma/enums.js';
-import { PatientDocumentDto } from './../src/patient-document/dto.js';
+import { DbService } from '../src/db/db.service.js';
+import type { UserRole } from '../src/generated/prisma/enums.js';
+import { PatientDocumentDto } from '../src/patient-document/dto.js';
 import {
   createUserWithRole,
   createVerifiedUser,
@@ -137,7 +137,7 @@ describe('Patient documents (e2e)', () => {
 
     // Imported here, not at the top: ConfigModule validates the environment
     // when AppModule is loaded, so UPLOADS_DIR must be set by then.
-    const { AppModule } = await import('./../src/app.module.js');
+    const { AppModule } = await import('../src/app.module.js');
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],

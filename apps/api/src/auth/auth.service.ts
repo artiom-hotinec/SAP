@@ -12,18 +12,20 @@ import { PasswordService } from '../password/password.service.js';
 import {
   EmailVerificationService,
   RESEND_COOLDOWN_MS,
-} from './email-verification.service.js';
+} from './tokens/email-verification.service.js';
 import { MailSendError, MailService } from '../mail/mail.service.js';
 import { ConfigService } from '@nestjs/config';
 import { Env } from '../config/env.validation.js';
 import { confirmEmailTemplate } from '../mail/templates/confirm-email.js';
 import { assertValidPassword } from './password-rule.js';
-import { PasswordResetService } from './password-reset.service.js';
+import { PasswordResetService } from './tokens/password-reset.service.js';
 import { resetPasswordTemplate } from '../mail/templates/reset-password.js';
 import { DbService } from '../db/db.service.js';
 import { passwordChangedTemplate } from '../mail/templates/password-changed.js';
 import type { UserRole } from '../generated/prisma/client.js';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
+import { TwoFactorService } from '../two-factor/two-factor.service.js';
+import { TwoFactorNotifier } from '../two-factor/two-factor.notifier.js';
 
 @Injectable()
 export class AuthService {
@@ -39,6 +41,8 @@ export class AuthService {
     private mailService: MailService,
     private passwordResetService: PasswordResetService,
     private refreshTokenService: RefreshTokenService,
+    private twoFactorService: TwoFactorService,
+    private notifier: TwoFactorNotifier,
   ) {}
 
   private accessTokenTtlSeconds() {
@@ -95,6 +99,17 @@ export class AuthService {
     }
   }
 
+  private async issueSession(user: {
+    id: string;
+    email: string;
+    role: UserRole;
+  }) {
+    return {
+      accessToken: await this.signAccessToken(user),
+      refreshToken: await this.refreshTokenService.issue(user.id),
+    };
+  }
+
   async signUp(email: string, password: string) {
     assertValidPassword(password);
 
@@ -134,10 +149,17 @@ export class AuthService {
       throw new ForbiddenException({ type: 'email-not-verified' });
     }
 
-    const accessToken = await this.signAccessToken(user);
-    const refreshToken = await this.refreshTokenService.issue(user.id);
+    if ((await this.twoFactorService.status(user.id)).enabled) {
+      return {
+        twoFactorRequired: true as const,
+        challenge: await this.twoFactorService.createChallenge(user.id),
+      };
+    }
 
-    return { accessToken, refreshToken };
+    return {
+      twoFactorRequired: false as const,
+      ...(await this.issueSession(user)),
+    };
   }
 
   async refresh(rawToken: string) {
@@ -244,5 +266,32 @@ export class AuthService {
 
   async signOutAll(userId: string) {
     await this.refreshTokenService.revokeAllForUser(userId);
+  }
+
+  async completeTwoFactorLogin(rawChallenge: string, code: string) {
+    const claim = await this.twoFactorService.claimAttempt(rawChallenge);
+    if (!claim) {
+      throw new UnauthorizedException();
+    }
+
+    const user = await this.userService.getUserById(claim.userId);
+
+    const method = await this.twoFactorService.verifyCode(user.id, code);
+    if (!method) {
+      throw new UnauthorizedException({ type: 'invalid-2fa-code' });
+    }
+
+    const isCompleted =
+      await this.twoFactorService.completeChallenge(rawChallenge);
+    if (!isCompleted) {
+      throw new UnauthorizedException();
+    }
+
+    if (method === 'recovery') {
+      const left = await this.twoFactorService.status(user.id);
+      await this.notifier.recoveryCodeUsed(user.email, left.recoveryCodesLeft);
+    }
+
+    return this.issueSession(user);
   }
 }

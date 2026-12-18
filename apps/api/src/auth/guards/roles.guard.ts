@@ -5,8 +5,8 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY } from './roles.decorator.js';
-import { UserRole } from '../generated/prisma/enums.js';
+import { ROLES_KEY } from '../decorators/roles.decorator.js';
+import { UserRole } from '../../generated/prisma/enums.js';
 import type { Request } from 'express';
 
 @Injectable()

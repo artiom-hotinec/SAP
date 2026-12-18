@@ -79,6 +79,9 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
   refreshTokens           RefreshToken[]
+  totp                    UserTotp?
+  recoveryCodes           RecoveryCode[]
+  twoFactorChallenges     TwoFactorChallenge[]
 }
 
 model Facility {
@@ -429,4 +432,52 @@ model RefreshToken {
 
   @@index([userId])
   @@index([familyId])
+}
+
+model UserTotp {
+  id String @id @default(uuid())
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // "v1:iv.tag.ciphertext" from secret-box (AES-256-GCM), never the raw secret.
+  secretEnc String
+
+  // null = setup started but not confirmed, so 2FA is not active yet.
+  confirmedAt DateTime?
+
+  // Last accepted 30 s time step; a code with a step <= this is a replay.
+  lastUsedStep Int?
+
+  createdAt DateTime @default(now())
+}
+
+model RecoveryCode {
+  id String @id @default(uuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  codeHash String @unique
+
+  createdAt DateTime  @default(now())
+  usedAt    DateTime?
+
+  @@index([userId])
+}
+
+model TwoFactorChallenge {
+  id String @id @default(uuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tokenHash String @unique
+
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int       @default(0)
+
+  @@index([userId])
 }

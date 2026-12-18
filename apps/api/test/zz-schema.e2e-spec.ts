@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { writeFileSync } from 'node:fs';
 import { stringify } from 'yaml';
-import { AppModule } from './../src/app.module.js';
+import { AppModule } from '../src/app.module.js';
 
 it('dumps schema', async () => {
   const m = await Test.createTestingModule({ imports: [AppModule] }).compile();

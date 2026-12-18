@@ -3,9 +3,9 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import type { UserRole } from './../src/generated/prisma/enums.js';
-import { AppModule } from './../src/app.module.js';
-import { DbService } from './../src/db/db.service.js';
+import type { UserRole } from '../src/generated/prisma/enums.js';
+import { AppModule } from '../src/app.module.js';
+import { DbService } from '../src/db/db.service.js';
 import {
   createUserWithRole,
   createVerifiedUser,

@@ -2,9 +2,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
-import { DbService } from './../src/db/db.service.js';
-import { MailService } from './../src/mail/mail.service.js';
+import { AppModule } from '../src/app.module.js';
+import { DbService } from '../src/db/db.service.js';
+import { MailService } from '../src/mail/mail.service.js';
 import { FakeMailService } from './helpers/fake-mail.js';
 
 /**

@@ -10,9 +10,9 @@ import {
 import { UserService } from './user.service.js';
 import { ApiResponse } from '@nestjs/swagger';
 import { ChangePasswordBodyDto, UserDto } from './dto.js';
-import { SessionInfo } from '../auth/session-info.decorator.js';
+import { SessionInfo } from '../auth/decorators/session-info.decorator.js';
 import { GetSessionInfoDto } from '../auth/dto.js';
-import { AuthGuard } from '../auth/auth.guard.js';
+import { AuthGuard } from '../auth/guards/auth.guard.js';
 
 @Controller('user')
 @UseGuards(AuthGuard)

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import {
   sessionQueryKey,
+  useCompleteTwoFactorLoginMutation,
   useResendConfirmationMutation,
   useSignInMutation,
 } from '@/entities/session';
@@ -34,14 +35,52 @@ export function useResendConfirmation() {
   return useResendConfirmationMutation();
 }
 
-export function useSignIn() {
+export const INVALID_2FA_CODE_MESSAGE = 'Invalid code';
+export const SIGN_IN_AGAIN_MESSAGE = 'Please sign in again';
+
+/** 401 `{ type: 'invalid-2fa-code' }`: the challenge is fine, the code is wrong. */
+export function isInvalidTwoFactorCode(error: ErrorType<unknown> | null) {
+  const data = error?.response?.data as { type?: unknown } | undefined;
+
+  return error?.response?.status === 401 && data?.type === 'invalid-2fa-code';
+}
+
+/** Any other 401 on the code step: the challenge is missing, expired or burnt. */
+export function isChallengeLost(error: ErrorType<unknown> | null) {
+  return error?.response?.status === 401 && !isInvalidTwoFactorCode(error);
+}
+
+function useFinishSignIn() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
+  return async () => {
+    await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    router.replace(ROUTES.dashboard);
+  };
+}
+
+export function useSignIn({
+  onTwoFactorRequired,
+}: {
+  /** The password was right but the account needs a code; no session exists yet. */
+  onTwoFactorRequired: () => void;
+}) {
+  const finish = useFinishSignIn();
+
   return useSignInMutation({
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
-      router.replace(ROUTES.dashboard);
+    onSuccess: async (data) => {
+      if (data.twoFactorRequired) {
+        onTwoFactorRequired();
+        return;
+      }
+      await finish();
     },
   });
+}
+
+export function useTwoFactorSignIn() {
+  const finish = useFinishSignIn();
+
+  return useCompleteTwoFactorLoginMutation({ onSuccess: finish });
 }

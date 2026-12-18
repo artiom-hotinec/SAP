@@ -90,7 +90,7 @@ Overlap with Part 1 ("OTP, email, SMS"): a BullMQ queue for mail is optional; se
 4. Password recovery. **Done**; see `docs/plans/plan-password-recovery.md`.
 5. Rate limiting on auth routes (stand-in for reCAPTCHA). **Done**; see `docs/plans/plan-auth-rate-limiting.md`. Counters are in memory until Redis (item 8).
 6. Refresh tokens and role guards. **Done**; see `docs/plans/plan-refresh-tokens-role-guards.md`. Refresh tokens live in Postgres; an access-token denylist (immediate revocation of the 15-min JWT) is part of item 8.
-7. TOTP 2FA with recovery codes.
+7. TOTP 2FA with recovery codes. **Done**; see `docs/plans/plan-totp-2fa.md`. Optional for every role; mandatory 2FA for staff and an admin reset are open questions in that plan.
 8. Redis: cac he stats first, then token revocation and rate limiting.
 9. Health checks and Prometheus metrics; compose entries for api, web and Redis.
 10. Versioning and CORS, if external clients are planned.

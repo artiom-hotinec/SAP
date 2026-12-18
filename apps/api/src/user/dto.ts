@@ -35,6 +35,12 @@ export class UserDto {
     ],
   })
   role: $Enums.UserRole;
+
+  @ApiProperty()
+  twoFactorEnabled: boolean;
+
+  @ApiProperty({ description: 'Unused recovery codes; 0 when 2FA is off' })
+  recoveryCodesLeft: number;
 }
 
 export class ChangePasswordBodyDto {

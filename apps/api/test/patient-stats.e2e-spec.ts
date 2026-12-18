@@ -4,9 +4,9 @@ import cookieParser from 'cookie-parser';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
-import { DbService } from './../src/db/db.service.js';
-import { MAX_SERIES_POINTS } from './../src/patient/lib/downsample.js';
+import { AppModule } from '../src/app.module.js';
+import { DbService } from '../src/db/db.service.js';
+import { MAX_SERIES_POINTS } from '../src/patient/lib/downsample.js';
 import { createVerifiedUser } from './helpers/verified-user.js';
 
 /**

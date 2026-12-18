@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { DbService } from '../db/db.service.js';
+import { DbService } from '../../db/db.service.js';
 import { generateRawToken, hashToken } from './token.helper.js';
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;

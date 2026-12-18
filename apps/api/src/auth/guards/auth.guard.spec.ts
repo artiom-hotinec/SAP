@@ -3,10 +3,10 @@ import type { ExecutionContext } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { JwtService } from '@nestjs/jwt';
 import { describe, expect, it, vi } from 'vitest';
-import type { Env } from '../config/env.validation.js';
-import { UserRole } from '../generated/prisma/enums.js';
+import type { Env } from '../../config/env.validation.js';
+import { UserRole } from '../../generated/prisma/enums.js';
 import { AuthGuard } from './auth.guard.js';
-import { CookieService } from './cookie.service.js';
+import { CookieService } from '../cookies/cookie.service.js';
 
 function setup(verified: unknown) {
   const verifyAsync = vi.fn<(token: string, o: object) => Promise<unknown>>();

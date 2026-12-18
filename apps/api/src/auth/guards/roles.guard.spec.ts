@@ -2,8 +2,8 @@ import { ForbiddenException } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it } from 'vitest';
-import { UserRole } from '../generated/prisma/enums.js';
-import { Roles } from './roles.decorator.js';
+import { UserRole } from '../../generated/prisma/enums.js';
+import { Roles } from '../decorators/roles.decorator.js';
 import { RolesGuard } from './roles.guard.js';
 
 class OpenController {

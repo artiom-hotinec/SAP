@@ -3,17 +3,19 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
-import { CookieService } from './cookie.service.js';
+import { CookieService } from './cookies/cookie.service.js';
 import { UserModule } from '../user/user.module.js';
 import { PasswordModule } from '../password/password.module.js';
 import type { Env } from '../config/env.validation.js';
-import { EmailVerificationService } from './email-verification.service.js';
+import { EmailVerificationService } from './tokens/email-verification.service.js';
 import { DbModule } from '../db/db.module.js';
 import { MailModule } from '../mail/mail.module.js';
-import { PasswordResetService } from './password-reset.service.js';
+import { PasswordResetService } from './tokens/password-reset.service.js';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { accountTracker } from './account-tracker.js';
+import { accountTracker } from './guards/account-tracker.js';
 import { RefreshTokenModule } from '../refresh-token/refresh-token.module.js';
+import { userTracker } from './guards/user-tracker.js';
+import { TwoFactorModule } from '../two-factor/two-factor.module.js';
 
 const MINUTE = 60_000;
 
@@ -23,6 +25,7 @@ const MINUTE = 60_000;
     MailModule,
     PasswordModule,
     UserModule,
+    TwoFactorModule,
     RefreshTokenModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
@@ -40,6 +43,7 @@ const MINUTE = 60_000;
               limit: 10,
               getTracker: accountTracker,
             },
+            { name: 'user', ttl: MINUTE, limit: 5, getTracker: userTracker },
           ],
         };
       },

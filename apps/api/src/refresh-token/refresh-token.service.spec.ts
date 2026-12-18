@@ -27,7 +27,7 @@ type TokenRow = {
 
 type TokenWhere = {
   tokenHash?: string;
-  familyId?: string;
+  familyId?: string | { not: string };
   userId?: string;
   usedAt?: null;
   revokedAt?: null;
@@ -44,7 +44,10 @@ const createFakeDb = () => {
 
   const matches = (row: TokenRow, where: TokenWhere) =>
     (where.tokenHash === undefined || row.tokenHash === where.tokenHash) &&
-    (where.familyId === undefined || row.familyId === where.familyId) &&
+    (where.familyId === undefined ||
+      (typeof where.familyId === 'string'
+        ? row.familyId === where.familyId
+        : row.familyId !== where.familyId.not)) &&
     (where.userId === undefined || row.userId === where.userId) &&
     (where.usedAt === undefined || row.usedAt === where.usedAt) &&
     (where.revokedAt === undefined || row.revokedAt === where.revokedAt) &&
@@ -444,6 +447,91 @@ describe('RefreshTokenService', () => {
       });
       // The service's own client was not used.
       expect(rowFor(raw).revokedAt).toBeNull();
+    });
+  });
+
+  describe('revokeOthers', () => {
+    it('revokes the other families of the user and keeps the current one', async () => {
+      const current = await service.issue('user-1');
+      const otherA = await service.issue('user-1');
+      const otherB = await service.issue('user-1');
+
+      await service.revokeOthers('user-1', current);
+
+      expect(rowFor(current).revokedAt).toBeNull();
+      expect(rowFor(otherA).revokedAt).toEqual(NOW);
+      expect(rowFor(otherB).revokedAt).toEqual(NOW);
+    });
+
+    it('keeps every token of the current family', async () => {
+      const first = await service.issue('user-1');
+      const second = (await service.rotate(first)).refreshToken;
+      await service.issue('user-1');
+
+      await service.revokeOthers('user-1', second);
+
+      // `first` is used (rotated) but not revoked; the whole family survives
+      expect(rowFor(first).revokedAt).toBeNull();
+      expect(rowFor(second).revokedAt).toBeNull();
+    });
+
+    it('finds the family through a used token', async () => {
+      const first = await service.issue('user-1');
+      await service.rotate(first);
+      const other = await service.issue('user-1');
+
+      await service.revokeOthers('user-1', first);
+
+      expect(rowFor(first).revokedAt).toBeNull();
+      expect(rowFor(other).revokedAt).toEqual(NOW);
+    });
+
+    it('does not touch other users', async () => {
+      const current = await service.issue('user-1');
+      const theirs = await service.issue('user-2');
+
+      await service.revokeOthers('user-1', current);
+
+      expect(rowFor(theirs).revokedAt).toBeNull();
+    });
+
+    it('revokes every token of the user without a current token', async () => {
+      const a = await service.issue('user-1');
+      const b = await service.issue('user-1');
+
+      await service.revokeOthers('user-1');
+
+      expect(rowFor(a).revokedAt).toEqual(NOW);
+      expect(rowFor(b).revokedAt).toEqual(NOW);
+    });
+
+    it('revokes every token of the user for an unknown token', async () => {
+      const a = await service.issue('user-1');
+
+      await service.revokeOthers('user-1', 'unknown');
+
+      expect(rowFor(a).revokedAt).toEqual(NOW);
+    });
+
+    it("revokes everything when the token is another user's", async () => {
+      const mine = await service.issue('user-1');
+      const theirs = await service.issue('user-2');
+
+      await service.revokeOthers('user-1', theirs);
+
+      expect(rowFor(mine).revokedAt).toEqual(NOW);
+      expect(rowFor(theirs).revokedAt).toBeNull();
+    });
+
+    it('does not overwrite an earlier revocation time', async () => {
+      const current = await service.issue('user-1');
+      const other = await service.issue('user-1');
+      await service.revokeOthers('user-1', current);
+      advanceDays(1);
+
+      await service.revokeOthers('user-1', current);
+
+      expect(rowFor(other).revokedAt).toEqual(NOW);
     });
   });
 });

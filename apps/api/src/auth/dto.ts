@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { UserRole } from '../generated/prisma/enums.js';
 
 export class SignUpBodyDto {
@@ -81,4 +81,23 @@ export class ResetPasswordBodyDto {
   @ApiProperty({ minLength: 8, example: 'N3w-passw0rd' })
   @IsString()
   password: string;
+}
+
+export class SignInResponseDto {
+  @ApiProperty({
+    description:
+      'true = password accepted, the 2FA code is still needed (only the mfa-challenge cookie is set)',
+  })
+  twoFactorRequired: boolean;
+}
+
+export class TwoFactorLoginBodyDto {
+  @ApiProperty({
+    description: 'A 6-digit authenticator code or a recovery code',
+    example: '123456',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32)
+  code: string;
 }
