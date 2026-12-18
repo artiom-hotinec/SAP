@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import type { UseMutationOptions } from '@tanstack/react-query';
 import {
+  authControllerCompleteTwoFactorLogin,
   authControllerConfirmEmail,
   authControllerRequestPasswordReset,
   authControllerResetPassword,
@@ -16,17 +17,36 @@ import type {
   ResendConfirmationBodyDto,
   ResetPasswordBodyDto,
   SignInBodyDto,
+  SignInResponseDto,
+  TwoFactorLoginBodyDto,
 } from '@/shared/api';
 
-type MutationOptions<TVariables> = Omit<
-  UseMutationOptions<void, ErrorType<unknown>, TVariables>,
+type MutationOptions<TVariables, TData = void> = Omit<
+  UseMutationOptions<TData, ErrorType<unknown>, TVariables>,
   'mutationFn'
 >;
 
-export function useSignInMutation(options?: MutationOptions<SignInBodyDto>) {
+/** `POST /auth/login`: `twoFactorRequired: true` means no session yet, the code step follows. */
+export function useSignInMutation(
+  options?: MutationOptions<SignInBodyDto, SignInResponseDto>,
+) {
   return useMutation({
     ...options,
     mutationFn: (body: SignInBodyDto) => authControllerSignIn(body),
+  });
+}
+
+/**
+ * `POST /auth/2fa/login`: 401 `{ type: 'invalid-2fa-code' }` for a wrong code,
+ * a plain 401 for a missing, expired or burnt challenge.
+ */
+export function useCompleteTwoFactorLoginMutation(
+  options?: MutationOptions<TwoFactorLoginBodyDto, SignInResponseDto>,
+) {
+  return useMutation({
+    ...options,
+    mutationFn: (body: TwoFactorLoginBodyDto) =>
+      authControllerCompleteTwoFactorLogin(body),
   });
 }
 

@@ -51,6 +51,45 @@ paths:
       responses:
         '200':
           description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInResponseDto'
+        '403':
+          description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
+      tags:
+        - Auth
+  /auth/2fa/login:
+    post:
+      operationId: AuthController_completeTwoFactorLogin
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TwoFactorLoginBodyDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInResponseDto'
+        '401':
+          description: >-
+            No valid challenge (plain 401) or wrong code ({ type:
+            "invalid-2fa-code" })
         '429':
           description: Rate limit exceeded. Retry-After header = seconds to wait.
           content:
@@ -244,6 +283,130 @@ paths:
           description: ''
       tags:
         - User
+  /auth/2fa/setup:
+    post:
+      operationId: TwoFactorController_setup
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupBodyDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupResponseDto'
+        '401':
+          description: ''
+        '409':
+          description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
+      tags:
+        - TwoFactor
+  /auth/2fa/enable:
+    post:
+      operationId: TwoFactorController_enable
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnableBodyDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodesResponseDto'
+        '400':
+          description: ''
+        '401':
+          description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
+      tags:
+        - TwoFactor
+  /auth/2fa/disable:
+    post:
+      operationId: TwoFactorController_disable
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisableBodyDto'
+      responses:
+        '200':
+          description: ''
+        '401':
+          description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
+      tags:
+        - TwoFactor
+  /auth/2fa/recovery-codes:
+    post:
+      operationId: TwoFactorController_recoveryCodes
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegenerateBodyDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodesResponseDto'
+        '401':
+          description: ''
+        '429':
+          description: Rate limit exceeded. Retry-After header = seconds to wait.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    example: too-many-requests
+      tags:
+        - TwoFactor
   /statistics:
     get:
       operationId: StatisticsController_getStatistics
@@ -1024,6 +1187,25 @@ components:
       required:
         - email
         - password
+    SignInResponseDto:
+      type: object
+      properties:
+        twoFactorRequired:
+          type: boolean
+          description: >-
+            true = password accepted, the 2FA code is still needed (only the
+            mfa-challenge cookie is set)
+      required:
+        - twoFactorRequired
+    TwoFactorLoginBodyDto:
+      type: object
+      properties:
+        code:
+          type: string
+          description: A 6-digit authenticator code or a recovery code
+          example: '123456'
+      required:
+        - code
     GetSessionInfoDto:
       type: object
       properties:
@@ -1113,6 +1295,11 @@ components:
             - PORTAL_ADMIN
             - PROVIDER
             - SUPER_ADMIN
+        twoFactorEnabled:
+          type: boolean
+        recoveryCodesLeft:
+          type: number
+          description: Unused recovery codes; 0 when 2FA is off
       required:
         - id
         - email
@@ -1122,6 +1309,8 @@ components:
         - phone
         - unitsPreference
         - role
+        - twoFactorEnabled
+        - recoveryCodesLeft
     ChangePasswordBodyDto:
       type: object
       properties:
@@ -1134,6 +1323,64 @@ components:
       required:
         - oldPassword
         - newPassword
+    SetupBodyDto:
+      type: object
+      properties:
+        password:
+          type: string
+      required:
+        - password
+    SetupResponseDto:
+      type: object
+      properties:
+        otpauthUri:
+          type: string
+        secret:
+          type: string
+        qrDataUrl:
+          type: string
+      required:
+        - otpauthUri
+        - secret
+        - qrDataUrl
+    EnableBodyDto:
+      type: object
+      properties:
+        code:
+          type: string
+      required:
+        - code
+    RecoveryCodesResponseDto:
+      type: object
+      properties:
+        recoveryCodes:
+          example:
+            - k3j9x-a8d2m
+          type: array
+          items:
+            type: string
+      required:
+        - recoveryCodes
+    DisableBodyDto:
+      type: object
+      properties:
+        password:
+          type: string
+        code:
+          type: string
+      required:
+        - password
+        - code
+    RegenerateBodyDto:
+      type: object
+      properties:
+        password:
+          type: string
+        code:
+          type: string
+      required:
+        - password
+        - code
     StatisticsDto:
       type: object
       properties:

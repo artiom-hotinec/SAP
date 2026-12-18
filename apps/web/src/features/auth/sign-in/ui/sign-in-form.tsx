@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { ROUTES } from '@/shared/config';
@@ -13,6 +13,7 @@ import {
   GENERIC_ERROR_MESSAGE,
   INVALID_CREDENTIALS_MESSAGE,
   RESEND_SENT_MESSAGE,
+  SIGN_IN_AGAIN_MESSAGE,
   isEmailNotVerified,
   isInvalidCredentials,
   useResendConfirmation,
@@ -20,6 +21,7 @@ import {
 } from '../model/use-sign-in';
 import { validatePassword } from '../model/validation';
 import type { SignInValues } from '../model/validation';
+import { TwoFactorStep } from './two-factor-step';
 
 export interface SignInFormProps {
   /** Content rendered between the "Forgot Password" link and the submit button. */
@@ -31,10 +33,23 @@ export function SignInForm({ children }: SignInFormProps) {
     register,
     handleSubmit,
     getValues,
+    resetField,
     reset: resetForm,
     formState: { errors },
   } = useForm<SignInValues>({ defaultValues: { email: '', password: '' } });
-  const { mutate, isPending, error, reset: resetMutation } = useSignIn();
+  const [step, setStep] = useState<'password' | 'code'>('password');
+  const [signInAgain, setSignInAgain] = useState(false);
+  const {
+    mutate,
+    isPending,
+    error,
+    reset: resetMutation,
+  } = useSignIn({
+    onTwoFactorRequired: () => {
+      setSignInAgain(false);
+      setStep('code');
+    },
+  });
   const resend = useResendConfirmation();
   const resetResend = resend.reset;
 
@@ -46,6 +61,8 @@ export function SignInForm({ children }: SignInFormProps) {
       resetForm();
       resetMutation();
       resetResend();
+      setStep('password');
+      setSignInAgain(false);
     },
     [resetForm, resetMutation, resetResend],
   );
@@ -62,6 +79,20 @@ export function SignInForm({ children }: SignInFormProps) {
 
   const onSubmit = handleSubmit((values) => mutate(values));
 
+  if (step === 'code') {
+    return (
+      <TwoFactorStep
+        onBack={(notice) => {
+          // The password is not kept once the code step is left.
+          resetField('password');
+          resetMutation();
+          setSignInAgain(notice === 'sign-in-again');
+          setStep('password');
+        }}
+      />
+    );
+  }
+
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-1 flex-col">
       <div className="flex flex-col gap-6">
@@ -77,6 +108,7 @@ export function SignInForm({ children }: SignInFormProps) {
             onChange: () => {
               resetMutation();
               resetResend();
+              setSignInAgain(false);
             },
           })}
         />
@@ -88,7 +120,10 @@ export function SignInForm({ children }: SignInFormProps) {
           error={errors.password?.message ?? credentialsError}
           {...register('password', {
             validate: validatePassword,
-            onChange: () => resetMutation(),
+            onChange: () => {
+              resetMutation();
+              setSignInAgain(false);
+            },
           })}
         />
       </div>
@@ -122,6 +157,11 @@ export function SignInForm({ children }: SignInFormProps) {
               </p>
             )}
           </div>
+        )}
+        {signInAgain && (
+          <p role="alert" className="text-body-sm text-red-400">
+            {SIGN_IN_AGAIN_MESSAGE}
+          </p>
         )}
         {genericError && (
           <p role="alert" className="text-body-sm text-red-400">

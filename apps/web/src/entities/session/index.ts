@@ -1,5 +1,6 @@
 export { sessionQueryKey, useSessionQuery } from './api/session-query';
 export {
+  useCompleteTwoFactorLoginMutation,
   useConfirmEmailMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
