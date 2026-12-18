@@ -111,11 +111,11 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first (e2e, extend `auth.e2e-spec.ts` and the new spec): 2FA off, login unchanged apart from `{ twoFactorRequired: false }` and both session cookies; 2FA on, login returns `{ twoFactorRequired: true }`, sets **only** `mfa-challenge` (flags, path, 5-min `maxAge`) and no `access-token`/`refresh-token`; `GET /auth/session` is 401 at that point; `2fa/login` with a valid TOTP sets both session cookies and clears the challenge; valid recovery code works once and sends the notice mail; wrong code is 401 `invalid-2fa-code` and does not sign in; 5 wrong codes burn the challenge (a correct code afterwards still fails); expired, missing, reused and foreign challenges are 401; the same TOTP code cannot be used for two logins; a second `login` invalidates the first challenge; unverified email and wrong password behave exactly as before and never create a challenge.
-- [ ] Add `CookieService.setChallenge` / `clearChallenge` and a `challengeKey` constant; `clearSession` should also clear the challenge cookie.
-- [ ] Split `AuthService.signIn` into "check credentials" and "issue session"; `signIn` returns `{ twoFactorRequired: true }` after creating the challenge when `UserTotp.confirmedAt` is set; add `AuthService.completeTwoFactorLogin(rawChallenge, code)` that calls the shared "issue session" path.
-- [ ] `POST auth/2fa/login` (public, throttled, `@TooManyRequests()`), and `SignInResponseDto { twoFactorRequired: boolean }` on `POST /auth/login` (`@ApiOkResponse({ type })`).
-- [ ] Confirm `reset-password` does not clear 2FA and that the login after a reset still asks for the code (test).
+- [x] Tests first (e2e, extend `auth.e2e-spec.ts` and the new spec): 2FA off, login unchanged apart from `{ twoFactorRequired: false }` and both session cookies; 2FA on, login returns `{ twoFactorRequired: true }`, sets **only** `mfa-challenge` (flags, path, 5-min `maxAge`) and no `access-token`/`refresh-token`; `GET /auth/session` is 401 at that point; `2fa/login` with a valid TOTP sets both session cookies and clears the challenge; valid recovery code works once and sends the notice mail; wrong code is 401 `invalid-2fa-code` and does not sign in; 5 wrong codes burn the challenge (a correct code afterwards still fails); expired, missing, reused and foreign challenges are 401; the same TOTP code cannot be used for two logins; a second `login` invalidates the first challenge; unverified email and wrong password behave exactly as before and never create a challenge.
+- [x] Add `CookieService.setChallenge` / `clearChallenge` and a `challengeKey` constant; `clearSession` should also clear the challenge cookie.
+- [x] Split `AuthService.signIn` into "check credentials" and "issue session"; `signIn` returns `{ twoFactorRequired: true }` after creating the challenge when `UserTotp.confirmedAt` is set; add `AuthService.completeTwoFactorLogin(rawChallenge, code)` that calls the shared "issue session" path.
+- [x] `POST auth/2fa/login` (public, throttled, `@TooManyRequests()`), and `SignInResponseDto { twoFactorRequired: boolean }` on `POST /auth/login` (`@ApiOkResponse({ type })`).
+- [x] Confirm `reset-password` does not clear 2FA and that the login after a reset still asks for the code (test).
 
 **Definition of Done:** All e2e tests above pass; the whole e2e suite is green.
 
