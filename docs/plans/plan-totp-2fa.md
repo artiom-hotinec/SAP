@@ -125,13 +125,13 @@
 **Impacts:** Frontend
 **Tasks:**
 
-- [ ] Regenerate the orval client from the running API (new login response type, `auth/2fa/*`, `twoFactorEnabled` on the user); check `apps/web` builds.
-- [ ] Sign-in: after `login` returns `twoFactorRequired: true`, show a second step in `features/auth/sign-in/` (one input for the 6-digit code, a link "Use a recovery code" that switches the same input to the `xxxxx-xxxxx` format, a "Back" link that returns to the password step). On success follow the existing redirect. Show "Invalid code" on 401 `invalid-2fa-code`; on a missing or burnt challenge (401 without that type) return to the password step with "Please sign in again". Reuse `getThrottleMessage` for 429. No new design; follow the existing form components (`UiInput`, `UiButton`, `UiLink`).
-- [ ] Settings: a "Two-factor authentication" block next to "Sign out everywhere", in a feature slice `features/auth/two-factor/` (FSD; public API through `index.ts`):
+- [x] Regenerate the orval client from the running API (new login response type, `auth/2fa/*`, `twoFactorEnabled` on the user); check `apps/web` builds.
+- [x] Sign-in: after `login` returns `twoFactorRequired: true`, show a second step in `features/auth/sign-in/` (one input for the 6-digit code, a link "Use a recovery code" that switches the same input to the `xxxxx-xxxxx` format, a "Back" link that returns to the password step). On success follow the existing redirect. Show "Invalid code" on 401 `invalid-2fa-code`; on a missing or burnt challenge (401 without that type) return to the password step with "Please sign in again". Reuse `getThrottleMessage` for 429. No new design; follow the existing form components (`UiInput`, `UiButton`, `UiLink`).
+- [x] Settings: a "Two-factor authentication" block next to "Sign out everywhere", in a feature slice `features/auth/two-factor/` (FSD; public API through `index.ts`):
   - off: "Enable" asks for the password, shows the QR code and the manual secret, asks for the first code, then shows the recovery codes once with a copy button and a "I saved them" confirmation before closing;
   - on: shows "Enabled" and the number of recovery codes left, with "Regenerate recovery codes" and "Disable" (both ask for password and code).
-- [ ] Make sure the recovery codes and secret are only held in component state (not in the query cache, not in logs, not in the URL).
-- [ ] Browser check with Playwright MCP as `test@gmail.com` / `123456789`: enable 2FA with a code computed from the displayed secret (a throwaway script in the scratchpad using `otplib`), sign out, sign in with password + code, sign in with a recovery code, then **disable 2FA again** so the shared test user is left as found. Do not create users.
+- [x] Make sure the recovery codes and secret are only held in component state (not in the query cache, not in logs, not in the URL).
+- [x] Browser check with Playwright MCP as `test@gmail.com` / `123456789`: enable 2FA with a code computed from the displayed secret (a throwaway script in the scratchpad using `otplib`), sign out, sign in with password + code, sign in with a recovery code, then **disable 2FA again** so the shared test user is left as found. Do not create users.
 
 **Definition of Done:** Enabling, signing in with a code, signing in with a recovery code and disabling all work in the browser; the web build passes.
 
