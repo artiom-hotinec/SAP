@@ -48,13 +48,13 @@
 **Impacts:** Backend, Config, Docker
 **Tasks:**
 
-- [ ] Add a `redis` service to `docker-compose.yml` (image, port from `REDIS_PORT`, healthcheck with `redis-cli ping`), and `REDIS_PORT` plus a commented `REDIS_URL` line to `.env.example`.
-- [ ] `npm i ioredis -w api` (verify ESM import and NestJS 12 compatibility; if it fails, stop and report).
-- [ ] Tests first: `validateEnv` accepts a missing `REDIS_URL`, accepts `redis://` and `rediss://` URLs, rejects other values, defaults `REDIS_KEY_PREFIX` to `sap:`.
-- [ ] Tests first: `RedisService` with no URL is a no-op (`get` returns `null`, `set` does nothing, `isEnabled()` is false); with a URL, a Redis error is swallowed and logged, never thrown (use a fake client).
-- [ ] `src/redis/redis.module.ts` (global) and `redis.service.ts`: lazy connect, `retryStrategy` with a cap, `enableOfflineQueue: false` so a dead Redis fails fast instead of queueing commands, clean `quit()` in `onModuleDestroy`, key prefix applied in one place.
-- [ ] Warn once at startup when `NODE_ENV=production` and `REDIS_URL` is unset.
-- [ ] Run the existing unit and e2e suites unchanged (no `REDIS_URL`): all pass.
+- [x] Add a `redis` service to `docker-compose.yml` (image, port from `REDIS_PORT`, healthcheck with `redis-cli ping`), and `REDIS_PORT` plus a commented `REDIS_URL` line to `.env.example`.
+- [x] `npm i ioredis -w api` (verify ESM import and NestJS 12 compatibility; if it fails, stop and report). **Result (2026-12-21):** `ioredis` 6.2.0 installed, no peer conflicts. Under Node ESM, `nodenext` and Vitest, `import { Redis } from 'ioredis'` works; use that named import.
+- [x] Tests first: `validateEnv` accepts a missing `REDIS_URL`, accepts `redis://` and `rediss://` URLs, rejects other values, defaults `REDIS_KEY_PREFIX` to `sap:`.
+- [x] Tests first: `RedisService` with no URL is a no-op (`get` returns `null`, `set` does nothing, `isEnabled()` is false); with a URL, a Redis error is swallowed and logged, never thrown (use a fake client).
+- [x] `src/redis/redis.module.ts` (global) and `redis.service.ts`: lazy connect, `retryStrategy` with a cap, `enableOfflineQueue: false` so a dead Redis fails fast instead of queueing commands, clean `quit()` in `onModuleDestroy`, key prefix applied in one place.
+- [x] Warn once at startup when `NODE_ENV=production` and `REDIS_URL` is unset.
+- [x] Run the existing unit and e2e suites unchanged (no `REDIS_URL`): all pass.
 
 **Tests:** Env validation and `RedisService` unit tests as above; existing suites unchanged.
 

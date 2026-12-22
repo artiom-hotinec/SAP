@@ -332,4 +332,42 @@ describe('validateEnv', () => {
       expect(env.REFRESH_FAMILY_MAX_DAYS).toBe(7);
     });
   });
+
+  describe('redis', () => {
+    it('accepts a missing REDIS_URL and leaves it undefined', () => {
+      expect(validateEnv(valid).REDIS_URL).toBeUndefined();
+    });
+
+    it.each([
+      'redis://localhost:6379',
+      'redis://:secret@cache.internal:6380/2',
+      'rediss://user:secret@redis.example.com:6379',
+    ])('accepts the URL %s', (value) => {
+      expect(validateEnv({ ...valid, REDIS_URL: value }).REDIS_URL).toBe(value);
+    });
+
+    it.each([
+      'http://localhost:6379',
+      'localhost:6379',
+      'postgresql://sap:sap@localhost:5436/sap',
+      'not a url',
+    ])(
+      'throws a message naming REDIS_URL for the invalid value %j',
+      (value) => {
+        expect(() => validateEnv({ ...valid, REDIS_URL: value })).toThrow(
+          /REDIS_URL/,
+        );
+      },
+    );
+
+    it('defaults REDIS_KEY_PREFIX to sap:', () => {
+      expect(validateEnv(valid).REDIS_KEY_PREFIX).toBe('sap:');
+    });
+
+    it('keeps an explicit REDIS_KEY_PREFIX', () => {
+      const env = validateEnv({ ...valid, REDIS_KEY_PREFIX: 'staging:' });
+
+      expect(env.REDIS_KEY_PREFIX).toBe('staging:');
+    });
+  });
 });
