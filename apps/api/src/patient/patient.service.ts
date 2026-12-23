@@ -30,6 +30,9 @@ import { PatientStatsDto } from './dto/PatientStatsDto.js';
 import { downsample, MAX_SERIES_POINTS } from './lib/downsample.js';
 import { metricStatus } from './lib/kam-status.js';
 import { randomUUID } from 'node:crypto';
+import { RedisService } from '../redis/redis.service.js';
+import { ConfigService } from '@nestjs/config';
+import { Env } from '../config/env.validation.js';
 
 @Injectable()
 export class PatientService {
@@ -38,6 +41,8 @@ export class PatientService {
   constructor(
     private db: DbService,
     private storage: StorageService,
+    private redis: RedisService,
+    private config: ConfigService<Env, true>,
   ) {}
 
   private async getCaller(userId: string) {
@@ -114,32 +119,18 @@ export class PatientService {
     return toPatientDto(patient);
   }
 
-  async getStats(
-    userId: string,
+  private async buildStats(
     patientId: string,
-    query: PatientStatsQueryDto,
+    range: PatientStatsRange,
+    clinicalInfo: Parameters<typeof buildComparison>[1],
   ): Promise<PatientStatsDto> {
-    const me = await this.getCaller(userId);
-    const patient = await this.findAccessible(me, patientId, {
-      select: {
-        id: true,
-        clinicalInfo: {
-          select: {
-            sleepStudyBloodOxygenPct: true,
-            sleepStudyHeartRateBpm: true,
-            sleepStudySnoringHours: true,
-          },
-        },
-      },
-    });
-
     const requested =
-      query.range === PatientStatsRange.SEVEN ||
-      query.range === PatientStatsRange.COMPARE
+      range === PatientStatsRange.SEVEN || range === PatientStatsRange.COMPARE
         ? 7
-        : query.range === PatientStatsRange.THIRTY
+        : range === PatientStatsRange.THIRTY
           ? 30
           : null;
+
     if (requested !== null) {
       const sessions = await this.db.therapySession.findMany({
         where: { patientId },
@@ -156,16 +147,18 @@ export class PatientService {
           movementCount: true,
         },
       });
+
       const summary = buildRangeStats(sessions, requested);
-      if (query.range === PatientStatsRange.COMPARE) {
+
+      if (range === PatientStatsRange.COMPARE) {
         return {
-          range: query.range,
+          range,
           session: null,
           summary: null,
-          comparison: buildComparison(summary.averages, patient.clinicalInfo),
+          comparison: buildComparison(summary.averages, clinicalInfo),
         };
       }
-      return { range: query.range!, session: null, summary, comparison: null };
+      return { range, session: null, summary, comparison: null };
     }
 
     const session = await this.db.therapySession.findFirst({
@@ -190,7 +183,6 @@ export class PatientService {
         },
       },
     });
-    const range = query.range ?? PatientStatsRange.LAST;
     if (!session) {
       return { range, session: null, summary: null, comparison: null };
     }
@@ -224,6 +216,33 @@ export class PatientService {
         movementStatus: metricStatus('movement', summary.movementCount),
       },
     };
+  }
+
+  async getStats(
+    userId: string,
+    patientId: string,
+    query: PatientStatsQueryDto,
+  ): Promise<PatientStatsDto> {
+    const range = query.range ?? PatientStatsRange.LAST;
+    const me = await this.getCaller(userId);
+    const patient = await this.findAccessible(me, patientId, {
+      select: {
+        id: true,
+        clinicalInfo: {
+          select: {
+            sleepStudyBloodOxygenPct: true,
+            sleepStudyHeartRateBpm: true,
+            sleepStudySnoringHours: true,
+          },
+        },
+      },
+    });
+
+    return this.redis.cached(
+      `stats:patient:${patientId}:${range}`,
+      this.config.get('STATS_CACHE_TTL_SECONDS', { infer: true }),
+      () => this.buildStats(patientId, range, patient.clinicalInfo),
+    );
   }
 
   async createPatient(userId: string, dto: CreatePatientDto) {

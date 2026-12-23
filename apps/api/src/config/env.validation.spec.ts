@@ -370,4 +370,31 @@ describe('validateEnv', () => {
       expect(env.REDIS_KEY_PREFIX).toBe('staging:');
     });
   });
+
+  describe('stats cache', () => {
+    it('defaults STATS_CACHE_TTL_SECONDS to 60', () => {
+      expect(validateEnv(valid).STATS_CACHE_TTL_SECONDS).toBe(60);
+    });
+
+    it('accepts 0, which turns the cache off', () => {
+      const env = validateEnv({ ...valid, STATS_CACHE_TTL_SECONDS: '0' });
+
+      expect(env.STATS_CACHE_TTL_SECONDS).toBe(0);
+    });
+
+    it('coerces an explicit string value to a number', () => {
+      const env = validateEnv({ ...valid, STATS_CACHE_TTL_SECONDS: '120' });
+
+      expect(env.STATS_CACHE_TTL_SECONDS).toBe(120);
+    });
+
+    it.each(['-1', '1.5', 'abc', '', '  '])(
+      'throws a message naming STATS_CACHE_TTL_SECONDS for the invalid value %j',
+      (value) => {
+        expect(() =>
+          validateEnv({ ...valid, STATS_CACHE_TTL_SECONDS: value }),
+        ).toThrow(/STATS_CACHE_TTL_SECONDS/);
+      },
+    );
+  });
 });

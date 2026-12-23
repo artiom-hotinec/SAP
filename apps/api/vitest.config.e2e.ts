@@ -12,6 +12,8 @@ export default defineConfig({
     // address; test/rate-limiting.e2e-spec.ts sets its own value.
     env: {
       THROTTLE_ENABLED: 'false',
+      // Specs assert on fresh counts; test/stats-cache.e2e-spec.ts turns it on.
+      STATS_CACHE_TTL_SECONDS: '0',
       // Fixed key for specs (32 bytes of 0x01, base64). Not a real secret.
       TOTP_ENCRYPTION_KEY: 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=',
     },

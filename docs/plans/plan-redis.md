@@ -66,13 +66,13 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first (unit, fake `RedisService`): `getStatisticsByUserId` returns the cached value and skips the four counts on a hit, queries and stores on a miss, still returns the right data when Redis is disabled or throws.
-- [ ] Tests first (e2e, with `REDIS_URL` set): second `GET /statistics` is served from cache (check via a Prisma query spy or by changing a count between calls and seeing the old value inside the TTL); `GET /patients/:id/stats` for each range is cached per patient and per range; a caller from another facility still gets 404 and never a cached body; 401 without a cookie is unchanged.
-- [ ] Add a small `cached(key, ttlSeconds, loader)` helper on `RedisService` (read, on miss call the loader, store, return; errors fall through to the loader) and use it in `StatisticsService`.
-- [ ] Use it in `PatientService.getStats` **after** `findAccessible`, with the key from decision 6. Make sure the stored value is the final DTO shape so a hit and a miss return identical JSON.
-- [ ] Env: `STATS_CACHE_TTL_SECONDS` (default `60`, `0` turns the cache off). Document in `.env.example`.
-- [ ] Seed check: after `seed-kam-sessions.mjs`, the stats card shows new data within the TTL (document that a manual reseed needs up to 60 s or a `redis-cli DEL`).
-- [ ] Browser check as `test@gmail.com` per `CLAUDE.md`: dashboard counts and the patient KAM card load, switch tabs, reload; console clean.
+- [x] Tests first (unit, fake `RedisService`): `getStatisticsByUserId` returns the cached value and skips the four counts on a hit, queries and stores on a miss, still returns the right data when Redis is disabled or throws.
+- [x] Tests first (e2e, with `REDIS_URL` set): second `GET /statistics` is served from cache (check via a Prisma query spy or by changing a count between calls and seeing the old value inside the TTL); `GET /patients/:id/stats` for each range is cached per patient and per range; a caller from another facility still gets 404 and never a cached body; 401 without a cookie is unchanged.
+- [x] Add a small `cached(key, ttlSeconds, loader)` helper on `RedisService` (read, on miss call the loader, store, return; errors fall through to the loader) and use it in `StatisticsService`.
+- [x] Use it in `PatientService.getStats` **after** `findAccessible`, with the key from decision 6. Make sure the stored value is the final DTO shape so a hit and a miss return identical JSON.
+- [x] Env: `STATS_CACHE_TTL_SECONDS` (default `60`, `0` turns the cache off). Document in `.env.example`.
+- [x] Seed check: after `seed-kam-sessions.mjs`, the stats card shows new data within the TTL (document that a manual reseed needs up to 60 s or a `redis-cli DEL`).
+- [x] Browser check as `test@gmail.com` per `CLAUDE.md`: dashboard counts and the patient KAM card load, switch tabs, reload; console clean.
 
 **Tests:** Unit and e2e cases above plus the full existing suites.
 

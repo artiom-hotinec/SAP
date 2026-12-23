@@ -132,6 +132,11 @@ export class Env {
   @IsString()
   @IsNotEmpty()
   REDIS_KEY_PREFIX: string = 'sap:';
+
+  @Transform(toNumber)
+  @IsInt()
+  @Min(0)
+  STATS_CACHE_TTL_SECONDS: number = 60;
 }
 
 export function validateEnv(config: Record<string, string | undefined>): Env {

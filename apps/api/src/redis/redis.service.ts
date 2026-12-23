@@ -76,6 +76,27 @@ export class RedisService {
     return this.client !== undefined;
   }
 
+  async cached<T>(
+    key: string,
+    ttlSeconds: number,
+    loader: () => Promise<T>,
+  ): Promise<T> {
+    if (!this.isEnabled() || ttlSeconds <= 0) return loader();
+
+    const hit = await this.get(key);
+    if (hit !== null) {
+      try {
+        return JSON.parse(hit) as T;
+      } catch {
+        this.logger.warn('Redis cached value is not valid JSON, reloading');
+      }
+    }
+
+    const value = await loader();
+    await this.set(key, JSON.stringify(value), ttlSeconds);
+    return value;
+  }
+
   get(key: string): Promise<string | null> {
     return this.safely(() => this.client!.get(this.key(key)), null);
   }

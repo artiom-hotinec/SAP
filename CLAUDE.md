@@ -16,7 +16,7 @@ npm-workspaces monorepo (`apps/*`). Run commands from the repo root unless noted
 - `npm run build` — build web, then api
 - `npm run lint` — lint both apps (api lint runs with `--fix`)
 - `npm run format` — Prettier across `apps/**`
-- `DATABASE_URL=... node apps/api/prisma/seed-kam-sessions.mjs` — seed KAM therapy sessions for the stats card (idempotent; after `npm run build -w api` and `seed-test-provider.mjs`)
+- `DATABASE_URL=... node apps/api/prisma/seed-kam-sessions.mjs` — seed KAM therapy sessions for the stats card (idempotent; after `npm run build -w api` and `seed-test-provider.mjs`). With `REDIS_URL` set the API caches stats for `STATS_CACHE_TTL_SECONDS` (60 s), and the seed writes to the DB directly, so the stats card can show old data for up to 60 s after a reseed; wait, or delete the keys on the Redis the API uses: `redis-cli -u "$REDIS_URL" --scan --pattern 'sap:stats:*' | xargs redis-cli -u "$REDIS_URL" DEL` (use your `REDIS_KEY_PREFIX` if you changed it; do not `FLUSHALL`, and a local Redis can shadow the container on the same port)
 - `docker compose up -d mailpit` — start Mailpit, the dev mail catcher (SMTP `localhost:1025`, UI <http://localhost:8025>; ports via `MAIL_SMTP_PORT` / `MAIL_UI_PORT` in `.env`). The API sends the confirmation mail there; nothing leaves the machine
 - `docker compose up -d db` — start local PostgreSQL 17 (`docker-compose.yml`; credentials/port via `.env`, see `.env.example`; defaults `sap`/`sap`/`sap` on `localhost:5436`). The same `.env` holds the API's `DATABASE_URL` and `JWT_SECRET` (the API reads it, see `apps/api/CLAUDE.md`).
 
