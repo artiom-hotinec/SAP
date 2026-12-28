@@ -2,7 +2,7 @@
 
 **Source:** item 8 in `docs/notes/backend-improvements.md` ("Redis: cache stats first, then token revocation and rate limiting"; Part 1 row "Redis and caching")
 **Date:** 2026-12-21
-**Status:** plan only, nothing implemented yet.
+**Status:** implemented (phases A to E).
 
 ## Current state
 
@@ -120,10 +120,10 @@
 **Impacts:** Docs
 **Tasks:**
 
-- [ ] `apps/api/CLAUDE.md`: a "Redis" section (module, `RedisService`, no-op without `REDIS_URL`, failure policy per use, key layout), the stats cache and its TTL, the `sid` claim and denylist (replace the "access JWT is stateless, up to 15 min" limitation in the Session revocation paragraph), the Redis note in "Rate limiting" > Storage and in the Refresh tokens paragraph ("stays behind `RefreshTokenService`"), new env vars, and the e2e setup with and without Redis.
-- [ ] Root `CLAUDE.md`: add `docker compose up -d redis` to Commands and one sentence on the optional `REDIS_URL`; `apps/web/CLAUDE.md` only if the data-flow text mentions the 15-min window; `DRAFT.md` if it describes caching or sessions.
-- [ ] Update the stale notes in `docs/plans/plan-auth-rate-limiting.md`, `plan-refresh-tokens-role-guards.md` and `plan-totp-2fa.md` only where they say "until item 8" in a way that is now untrue (one line each, no rewrites).
-- [ ] Tick item 8 in `docs/notes/backend-improvements.md` ("Done", link to this plan), and update the Part 1 Redis row and the item 6 and 5 sentences that mention item 8.
+- [x] `apps/api/CLAUDE.md`: a "Redis" section (module, `RedisService`, no-op without `REDIS_URL`, failure policy per use, key layout), the stats cache and its TTL, the `sid` claim and denylist (replace the "access JWT is stateless, up to 15 min" limitation in the Session revocation paragraph), the Redis note in "Rate limiting" > Storage and in the Refresh tokens paragraph ("stays behind `RefreshTokenService`"), new env vars, and the e2e setup with and without Redis.
+- [x] Root `CLAUDE.md`: add `docker compose up -d redis` to Commands and one sentence on the optional `REDIS_URL`; `apps/web/CLAUDE.md` only if the data-flow text mentions the 15-min window; `DRAFT.md` if it describes caching or sessions.
+- [x] Update the stale notes in `docs/plans/plan-auth-rate-limiting.md`, `plan-refresh-tokens-role-guards.md` and `plan-totp-2fa.md` only where they say "until item 8" in a way that is now untrue (one line each, no rewrites).
+- [x] Tick item 8 in `docs/notes/backend-improvements.md` ("Done", link to this plan), and update the Part 1 Redis row and the item 6 and 5 sentences that mention item 8.
 - [ ] Run `npm run test:api`, `npm run test:e2e:api` (once without `REDIS_URL`, once with), `npm run lint` and `npm run build`.
 
 **Definition of Done:** All checks pass in both modes and the docs match the code.

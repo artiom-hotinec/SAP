@@ -11,7 +11,7 @@
 - `@nestjs/throttler` is not installed. `apps/api/src/main.ts` does not set `trust proxy`.
 - The browser only talks to `apps/web`; Next rewrites `/api/*` to the API (`next.config.ts`). The API therefore sees the Next server's address as the socket peer. Checked on 2026-12-10 (Next 16.4.3 dev): Next does **not** add the client address to `X-Forwarded-For`; it passes an incoming header through unchanged and adds nothing when there is none. So with no proxy in front of Next, every client looks like `::1` to the API, and with `trust proxy` set to 1 a client could forge its address by sending its own `X-Forwarded-For`.
 - E2E specs build the app with `Test.createTestingModule({ imports: [AppModule] })` (not `main.ts`) and call login/register many times from one IP, sequentially, against the real dev DB. A production-strength limit would break them.
-- Item 8 of the order moves rate limiting to Redis. Until then the counters live in process memory (the throttler default), which is correct for a single API instance and resets on restart.
+- Item 8 of the order moves rate limiting to Redis. Done in `plan-redis.md` (with `REDIS_URL` set). Without it the counters live in process memory (the throttler default), which is correct for a single API instance and resets on restart.
 
 ## Decisions (change if you disagree)
 
