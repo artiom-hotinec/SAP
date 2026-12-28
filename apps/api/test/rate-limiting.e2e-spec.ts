@@ -1,10 +1,12 @@
 import { Test } from '@nestjs/testing';
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Redis } from 'ioredis';
 import request from 'supertest';
 import { vi } from 'vitest';
 import { FakeMailService } from './helpers/fake-mail.js';
 import { createVerifiedUser } from './helpers/verified-user.js';
+import { waitForRedis } from './helpers/redis-ready.js';
 import { configureApp } from '../src/common/configure-app.js';
 import type { DbService } from '../src/db/db.service.js';
 
@@ -83,7 +85,16 @@ const ROUTES: Route[] = [
   },
 ];
 
+/**
+ * Set RATE_LIMIT_REDIS_URL to run every case below against the Redis storage
+ * (own key prefix, removed afterwards); unset, the in-memory storage is used.
+ */
+const REDIS_URL = process.env.RATE_LIMIT_REDIS_URL;
+const REDIS_PREFIX = `sap-test-rl-${Date.now()}:`;
+
 const ENV_KEYS = [
+  'REDIS_URL',
+  'REDIS_KEY_PREFIX',
   'THROTTLE_ENABLED',
   'THROTTLE_LIMIT_MULTIPLIER',
   'TRUST_PROXY_HOPS',
@@ -109,6 +120,10 @@ async function createApp(env: { THROTTLE_ENABLED: 'true' | 'false' }) {
   process.env.THROTTLE_ENABLED = env.THROTTLE_ENABLED;
   process.env.THROTTLE_LIMIT_MULTIPLIER = '1';
   process.env.TRUST_PROXY_HOPS = '1';
+  if (REDIS_URL) {
+    process.env.REDIS_URL = REDIS_URL;
+    process.env.REDIS_KEY_PREFIX = REDIS_PREFIX;
+  }
   vi.resetModules();
 
   const { AppModule } = await import('../src/app.module.js');
@@ -127,9 +142,18 @@ async function createApp(env: { THROTTLE_ENABLED: 'true' | 'false' }) {
   configureApp(app);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
   await app.init();
+  if (REDIS_URL) await waitForRedis(app);
 
   return { app, db: app.get<DbService>(DbService) };
 }
+
+afterAll(async () => {
+  if (!REDIS_URL) return;
+  const redis = new Redis(REDIS_URL);
+  const keys = await redis.keys(`${REDIS_PREFIX}*`);
+  if (keys.length) await redis.del(keys);
+  await redis.quit();
+});
 
 describe('Rate limiting on the auth routes (e2e)', () => {
   describe('with throttling enabled', () => {
@@ -288,19 +312,25 @@ describe('Rate limiting on the auth routes (e2e)', () => {
       }
     });
 
-    it('lets the client in again once the window has passed', async () => {
-      const ip = uniqueIp();
-      await hitUntilThrottled(login, ip);
-      expect((await hit(login, ip)).status).toBe(429);
+    // Windows move with a fake clock; Redis expires keys on its own clock,
+    // so with Redis the expiry is covered by the TTL test in
+    // rate-limiting-redis.e2e-spec.ts.
+    it.skipIf(!!REDIS_URL)(
+      'lets the client in again once the window has passed',
+      async () => {
+        const ip = uniqueIp();
+        await hitUntilThrottled(login, ip);
+        expect((await hit(login, ip)).status).toBe(429);
 
-      // Only `Date` is faked, so sockets and timers keep working.
-      vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(Date.now() + 61_000);
+        // Only `Date` is faked, so sockets and timers keep working.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(Date.now() + 61_000);
 
-      const res = await hit(login, ip);
+        const res = await hit(login, ip);
 
-      expect(res.status).not.toBe(429);
-    });
+        expect(res.status).not.toBe(429);
+      },
+    );
 
     it('does not reset the window early', async () => {
       const ip = uniqueIp();
@@ -425,17 +455,20 @@ describe('Rate limiting on the auth routes (e2e)', () => {
         }
       });
 
-      it('still blocks after 5 minutes, then lets the email in after 15', async () => {
-        const email = uniqueEmail('account');
-        await attemptUntilThrottled(email);
+      it.skipIf(!!REDIS_URL)(
+        'still blocks after 5 minutes, then lets the email in after 15',
+        async () => {
+          const email = uniqueEmail('account');
+          await attemptUntilThrottled(email);
 
-        vi.useFakeTimers({ toFake: ['Date'] });
-        vi.setSystemTime(Date.now() + 5 * 60_000);
-        expect((await attempt(email)).status).toBe(429);
+          vi.useFakeTimers({ toFake: ['Date'] });
+          vi.setSystemTime(Date.now() + 5 * 60_000);
+          expect((await attempt(email)).status).toBe(429);
 
-        vi.setSystemTime(Date.now() + 11 * 60_000);
-        expect((await attempt(email)).status).not.toBe(429);
-      });
+          vi.setSystemTime(Date.now() + 11 * 60_000);
+          expect((await attempt(email)).status).not.toBe(429);
+        },
+      );
     });
   });
 

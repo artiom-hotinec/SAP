@@ -2,8 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 import type { Env } from '../config/env.validation.js';
+import { HIT_SCRIPT } from './hit.script.js';
 
-export type RedisClient = Pick<Redis, 'get' | 'set' | 'del' | 'quit' | 'mget'>;
+export type RedisClient = Pick<
+  Redis,
+  'get' | 'set' | 'del' | 'quit' | 'mget' | 'eval'
+>;
 
 const RETRY_STEP_MS = 200;
 const RETRY_CAP_MS = 5000;
@@ -144,5 +148,16 @@ export class RedisService {
     // Unlike get/set, errors are not swallowed here: the caller (the guard)
     // decides to fail open and logs the outage once.
     return this.client.mget(keys.map((key) => this.key(key)));
+  }
+
+  async hit(key: string, ttlMs: number) {
+    if (!this.client) throw new Error('Redis is not configured');
+    const [hits, ttl] = (await this.client.eval(
+      HIT_SCRIPT,
+      1,
+      this.key(key),
+      ttlMs,
+    )) as [number, number];
+    return { hits, ttlMs: ttl };
   }
 }

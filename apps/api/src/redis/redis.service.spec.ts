@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { MockInstance } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.validation.js';
-import { RedisService, type RedisClient } from './redis.service.js';
+import { RedisService } from './redis.service.js';
 
 const URL = 'redis://localhost:6379';
 
@@ -17,6 +17,7 @@ const createFakeClient = () => ({
   del: vi.fn(),
   quit: vi.fn().mockResolvedValue('OK'),
   mget: vi.fn(),
+  eval: vi.fn(),
 });
 
 const createService = (
@@ -25,7 +26,7 @@ const createService = (
 ) =>
   new RedisService(
     createConfig({ REDIS_URL: URL, REDIS_KEY_PREFIX: prefix }),
-    client as unknown as RedisClient,
+    client,
   );
 
 describe('RedisService', () => {
@@ -193,6 +194,50 @@ describe('RedisService', () => {
           createService(client).onModuleDestroy(),
         ).resolves.toBeUndefined();
       });
+    });
+  });
+
+  describe('hit (fixed-window counter for the rate limits)', () => {
+    it('runs one atomic script on the prefixed key with the window in ms', async () => {
+      const client = createFakeClient();
+      client.eval.mockResolvedValue([1, 60_000]);
+
+      await createService(client).hit('throttle:default:198.18.0.1', 60_000);
+
+      expect(client.eval).toHaveBeenCalledTimes(1);
+      const [script, numKeys, key, ttl] = client.eval.mock
+        .calls[0] as unknown[];
+      expect(typeof script).toBe('string');
+      expect(numKeys).toBe(1);
+      expect(key).toBe('sap:throttle:default:198.18.0.1');
+      expect(Number(ttl)).toBe(60_000);
+    });
+
+    it('answers the hit count and the milliseconds left', async () => {
+      const client = createFakeClient();
+      client.eval.mockResolvedValue([4, 41_200]);
+
+      await expect(createService(client).hit('k', 60_000)).resolves.toEqual({
+        hits: 4,
+        ttlMs: 41_200,
+      });
+    });
+
+    it('lets the Redis error through, so the storage can fall back', async () => {
+      const client = createFakeClient();
+      client.eval.mockRejectedValue(new Error('Connection is closed.'));
+
+      await expect(createService(client).hit('k', 60_000)).rejects.toThrow(
+        'Connection is closed.',
+      );
+    });
+
+    it('rejects when Redis is not configured (the storage checks isEnabled first)', async () => {
+      const service = new RedisService(
+        createConfig({ REDIS_KEY_PREFIX: 'sap:' }),
+      );
+
+      await expect(service.hit('k', 60_000)).rejects.toThrow();
     });
   });
 

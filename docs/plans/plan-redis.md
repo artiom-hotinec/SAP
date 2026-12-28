@@ -103,12 +103,12 @@
 **Impacts:** Backend
 **Tasks:**
 
-- [ ] Tests first (e2e, with `REDIS_URL`): the existing `rate-limiting.e2e-spec.ts` cases pass against Redis storage; counters persist across a `TestingModule` re-creation (simulated restart) within the window; two app instances built in one test share one counter; keys carry the prefix and expire with the window.
-- [ ] Tests first: with Redis disabled, or Redis throwing mid-request, the throttler falls back to the in-memory counters and the request is neither rejected nor unlimited.
-- [ ] Pick the storage (decision 8) and wire it in `AuthModule`'s `ThrottlerModule.forRootAsync` only when `RedisService.isEnabled()`; otherwise keep the in-memory storage.
-- [ ] A storage wrapper that catches Redis errors and delegates to an in-memory fallback, logging once per outage window.
-- [ ] Reset the Redis keys (by prefix) between rate-limit e2e specs so runs do not influence each other.
-- [ ] Verify with the real stack: exceed the login limit through Next, restart the API, and see the next attempt still gets 429 inside the window.
+- [x] Tests first (e2e, with `REDIS_URL`): the existing `rate-limiting.e2e-spec.ts` cases pass against Redis storage; counters persist across a `TestingModule` re-creation (simulated restart) within the window; two app instances built in one test share one counter; keys carry the prefix and expire with the window.
+- [x] Tests first: with Redis disabled, or Redis throwing mid-request, the throttler falls back to the in-memory counters and the request is neither rejected nor unlimited.
+- [x] Pick the storage (decision 8) and wire it in `AuthModule`'s `ThrottlerModule.forRootAsync` only when `RedisService.isEnabled()`; otherwise keep the in-memory storage.
+- [x] A storage wrapper that catches Redis errors and delegates to an in-memory fallback, logging once per outage window.
+- [x] Reset the Redis keys (by prefix) between rate-limit e2e specs so runs do not influence each other.
+- [x] Verify with the real stack: exceed the login limit through Next, restart the API, and see the next attempt still gets 429 inside the window.
 
 **Tests:** The existing `rate-limiting.e2e-spec.ts` against both storages, plus the new cases.
 
