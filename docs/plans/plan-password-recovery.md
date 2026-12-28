@@ -10,7 +10,7 @@
 - There is no way to change a forgotten password. `PasswordService` has `getSalt`, `getHash` and `verifyPassword` (pbkdf2).
 - `User` still has the unused `resetToken` (unique) / `resetTokenExpiresAt` columns. Only `FacilitiesService.create` writes them: the new facility admin gets a random throwaway password plus a 7-day `resetToken` that nothing reads (see "Facility admin" in `apps/api/CLAUDE.md`; `facilities.e2e-spec.ts` asserts it). The token is stored in plain text.
 - `signUp` validates `password.length < 8` inline in `AuthService`; there is no shared password rule.
-- Access tokens are stateless JWTs with no revocation (item 8 adds that), so a password change cannot sign out other sessions yet.
+- Access tokens are stateless JWTs with no revocation (item 8 adds that, with `REDIS_URL` set: see `plan-redis.md`), so a password change cannot sign out other sessions' access tokens without it.
 - `apps/web` has `sign-in` and `confirm-email` pages and a `features/auth/{sign-in,sign-out,confirm-email}` set of slices. `src/proxy.ts` has `PUBLIC_PATHS` (for pages reachable signed in or out) and `AUTH_PATHS` (signed-out only).
 - No rate limiting yet (item 5). Until then the forgot route is protected only by a per-user cooldown, as resend-confirmation is.
 
@@ -24,7 +24,7 @@
 6. `POST /auth/reset-password` (body `{ token, password }`). Invalid, expired and used tokens all return the same 400 `{ type: 'invalid-token' }`, matching confirm-email. A too-short password returns 400 `password-too-short` (existing type). The password rule (min 8) moves into one helper used by sign-up and reset, so they cannot drift.
 7. Reset runs in one transaction: consume the token, write the new `salt` and `passwordHash`, and invalidate every other unused reset token of that user. It does not sign the user in; the web page sends them to sign-in.
 8. Receiving the mail proves control of the address, so a successful reset also sets `emailVerifiedAt` if it is null. Otherwise an unconfirmed user who resets would still hit 403 `email-not-verified` with no way out except resend.
-9. Existing sessions are not revoked (stateless JWT). The limitation is documented and picked up by item 8 (token revocation). Sending a "your password was changed" notification mail is included, since it is cheap and is the only signal to the owner if someone else resets.
+9. Existing sessions are not revoked (stateless JWT). The limitation is documented and picked up by item 8 (token revocation, done with `REDIS_URL` set; see `plan-redis.md`). Sending a "your password was changed" notification mail is included, since it is cheap and is the only signal to the owner if someone else resets.
 10. The link is `${WEB_URL}/reset-password?token=...`, handled by `apps/web`, which calls the API through the `/api/*` rewrite. The token is in the query string, so the page sets `Referrer-Policy: no-referrer` (the layout may already do it; check) and removes the token from the URL after reading it.
 11. Both new routes are public (no `AuthGuard`); add them to the list in `apps/api/CLAUDE.md`.
 

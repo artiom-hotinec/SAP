@@ -332,4 +332,78 @@ describe('validateEnv', () => {
       expect(env.REFRESH_FAMILY_MAX_DAYS).toBe(7);
     });
   });
+
+  describe('redis', () => {
+    it('accepts a missing REDIS_URL and leaves it undefined', () => {
+      expect(validateEnv(valid).REDIS_URL).toBeUndefined();
+    });
+
+    it.each(['', '   '])(
+      'treats the blank REDIS_URL %j as not set',
+      (value) => {
+        expect(
+          validateEnv({ ...valid, REDIS_URL: value }).REDIS_URL,
+        ).toBeUndefined();
+      },
+    );
+
+    it.each([
+      'redis://localhost:6379',
+      'redis://:secret@cache.internal:6380/2',
+      'rediss://user:secret@redis.example.com:6379',
+    ])('accepts the URL %s', (value) => {
+      expect(validateEnv({ ...valid, REDIS_URL: value }).REDIS_URL).toBe(value);
+    });
+
+    it.each([
+      'http://localhost:6379',
+      'localhost:6379',
+      'postgresql://sap:sap@localhost:5436/sap',
+      'not a url',
+    ])(
+      'throws a message naming REDIS_URL for the invalid value %j',
+      (value) => {
+        expect(() => validateEnv({ ...valid, REDIS_URL: value })).toThrow(
+          /REDIS_URL/,
+        );
+      },
+    );
+
+    it('defaults REDIS_KEY_PREFIX to sap:', () => {
+      expect(validateEnv(valid).REDIS_KEY_PREFIX).toBe('sap:');
+    });
+
+    it('keeps an explicit REDIS_KEY_PREFIX', () => {
+      const env = validateEnv({ ...valid, REDIS_KEY_PREFIX: 'staging:' });
+
+      expect(env.REDIS_KEY_PREFIX).toBe('staging:');
+    });
+  });
+
+  describe('stats cache', () => {
+    it('defaults STATS_CACHE_TTL_SECONDS to 60', () => {
+      expect(validateEnv(valid).STATS_CACHE_TTL_SECONDS).toBe(60);
+    });
+
+    it('accepts 0, which turns the cache off', () => {
+      const env = validateEnv({ ...valid, STATS_CACHE_TTL_SECONDS: '0' });
+
+      expect(env.STATS_CACHE_TTL_SECONDS).toBe(0);
+    });
+
+    it('coerces an explicit string value to a number', () => {
+      const env = validateEnv({ ...valid, STATS_CACHE_TTL_SECONDS: '120' });
+
+      expect(env.STATS_CACHE_TTL_SECONDS).toBe(120);
+    });
+
+    it.each(['-1', '1.5', 'abc', '', '  '])(
+      'throws a message naming STATS_CACHE_TTL_SECONDS for the invalid value %j',
+      (value) => {
+        expect(() =>
+          validateEnv({ ...valid, STATS_CACHE_TTL_SECONDS: value }),
+        ).toThrow(/STATS_CACHE_TTL_SECONDS/);
+      },
+    );
+  });
 });

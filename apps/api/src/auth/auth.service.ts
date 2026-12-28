@@ -26,6 +26,7 @@ import type { UserRole } from '../generated/prisma/client.js';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
 import { TwoFactorService } from '../two-factor/two-factor.service.js';
 import { TwoFactorNotifier } from '../two-factor/two-factor.notifier.js';
+import { AccessTokenDenylistService } from '../access-token-denylist/access-token-denylist.service.js';
 
 @Injectable()
 export class AuthService {
@@ -43,6 +44,7 @@ export class AuthService {
     private refreshTokenService: RefreshTokenService,
     private twoFactorService: TwoFactorService,
     private notifier: TwoFactorNotifier,
+    private denyList: AccessTokenDenylistService,
   ) {}
 
   private accessTokenTtlSeconds() {
@@ -52,9 +54,12 @@ export class AuthService {
     return minutes * 60; // 15 -> 900
   }
 
-  private signAccessToken(user: { id: string; email: string; role: UserRole }) {
+  private signAccessToken(
+    user: { id: string; email: string; role: UserRole },
+    familyId: string,
+  ) {
     return this.jwtService.signAsync(
-      { id: user.id, email: user.email, role: user.role },
+      { id: user.id, email: user.email, role: user.role, sid: familyId },
       { expiresIn: this.accessTokenTtlSeconds() },
     );
   }
@@ -104,9 +109,12 @@ export class AuthService {
     email: string;
     role: UserRole;
   }) {
+    const { refreshToken, familyId } = await this.refreshTokenService.issue(
+      user.id,
+    );
     return {
-      accessToken: await this.signAccessToken(user),
-      refreshToken: await this.refreshTokenService.issue(user.id),
+      accessToken: await this.signAccessToken(user, familyId),
+      refreshToken,
     };
   }
 
@@ -162,8 +170,22 @@ export class AuthService {
     };
   }
 
+  async signOut(sid: string | undefined, rawRefresh?: string) {
+    if (rawRefresh) {
+      await this.refreshTokenService.revokeFamily(rawRefresh);
+    }
+    if (sid) {
+      await this.denyList.revokeSession(sid);
+    }
+  }
+
+  async signOutAll(userId: string) {
+    await this.refreshTokenService.revokeAllForUser(userId);
+    await this.denyList.revokeUser(userId);
+  }
+
   async refresh(rawToken: string) {
-    const { userId, refreshToken } =
+    const { userId, refreshToken, familyId } =
       await this.refreshTokenService.rotate(rawToken);
 
     const user = await this.db.user.findUnique({
@@ -181,7 +203,7 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
-    const accessToken = await this.signAccessToken(user);
+    const accessToken = await this.signAccessToken(user, familyId);
 
     return { accessToken, refreshToken };
   }
@@ -235,7 +257,7 @@ export class AuthService {
     const salt = this.passwordService.getSalt();
     const hash = this.passwordService.getHash(password, salt);
 
-    const email = await this.db.$transaction(async (tx) => {
+    const { email, userId } = await this.db.$transaction(async (tx) => {
       const userId = await this.passwordResetService.consume(token, tx);
       const user = await tx.user.update({
         where: { id: userId },
@@ -252,20 +274,11 @@ export class AuthService {
       // Every device must sign in again with the new password.
       await this.refreshTokenService.revokeAllForUser(userId, tx);
 
-      return user.email;
+      return { email: user.email, userId };
     });
 
+    await this.denyList.revokeUser(userId);
     await this.sendPasswordChangedMail(email);
-  }
-
-  async signOut(rawRefresh?: string) {
-    if (rawRefresh) {
-      await this.refreshTokenService.revokeFamily(rawRefresh);
-    }
-  }
-
-  async signOutAll(userId: string) {
-    await this.refreshTokenService.revokeAllForUser(userId);
   }
 
   async completeTwoFactorLogin(rawChallenge: string, code: string) {

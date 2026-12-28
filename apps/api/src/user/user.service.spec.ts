@@ -22,13 +22,15 @@ const setup = (verify: (plain: string) => boolean) => {
   const twoFactorService = {
     status: vi.fn().mockResolvedValue({ enabled: false, recoveryCodesLeft: 0 }),
   };
+  const denylist = { revokeUser: vi.fn().mockResolvedValue(undefined) };
   const service = new UserService(
     db as never,
     passwordService,
     refreshTokenService as never,
     twoFactorService as never,
+    denylist as never,
   );
-  return { service, db, tx, refreshTokenService, twoFactorService };
+  return { service, db, tx, refreshTokenService, twoFactorService, denylist };
 };
 
 const dto = { oldPassword: 'old', newPassword: 'new-password' };
@@ -52,14 +54,45 @@ describe('UserService.changePassword', () => {
     );
   });
 
+  it('denies the user after the transaction has committed', async () => {
+    const { service, db, denylist } = setup((plain) => plain === 'old');
+    const events: string[] = [];
+    const run = db.$transaction.getMockImplementation()!;
+    db.$transaction.mockImplementation(async (fn) => {
+      const result = await run(fn);
+      events.push('commit');
+      return result;
+    });
+    denylist.revokeUser.mockImplementation(() => {
+      events.push('deny');
+      return Promise.resolve();
+    });
+
+    await service.changePassword('user-1', dto);
+
+    expect(denylist.revokeUser).toHaveBeenCalledWith('user-1');
+    expect(events).toEqual(['commit', 'deny']);
+  });
+
+  it('denies nobody when the transaction fails', async () => {
+    const { service, db, denylist } = setup((plain) => plain === 'old');
+    db.$transaction.mockRejectedValue(new Error('rolled back'));
+
+    await expect(service.changePassword('user-1', dto)).rejects.toThrow(
+      'rolled back',
+    );
+    expect(denylist.revokeUser).not.toHaveBeenCalled();
+  });
+
   it('starts no transaction and revokes nothing for a wrong current password', async () => {
-    const { service, db, refreshTokenService } = setup(() => false);
+    const { service, db, refreshTokenService, denylist } = setup(() => false);
 
     await expect(service.changePassword('user-1', dto)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
     expect(db.$transaction).not.toHaveBeenCalled();
     expect(refreshTokenService.revokeAllForUser).not.toHaveBeenCalled();
+    expect(denylist.revokeUser).not.toHaveBeenCalled();
   });
 
   it('starts no transaction when the new password equals the current one', async () => {

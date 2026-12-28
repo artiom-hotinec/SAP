@@ -11,7 +11,7 @@
 - `AuthService.signIn` checks the password and `emailVerifiedAt`, then issues the access JWT (`{ id, email, role }`, 15 min) and a rotating refresh token. `POST /auth/login` returns an empty 200 and `CookieService.setSession` sets the `access-token` and `refresh-token` cookies. There is no step between "password correct" and "session issued".
 - `src/auth/tokens/token.helper.ts` has `generateRawToken` / `hashToken` (32 random bytes, SHA-256), already used by the email, reset and refresh tokens.
 - `RefreshTokenService.revokeAllForUser(userId, tx?)` exists; `reset-password`, `change-password` and `logout-all` already use it.
-- Rate limiting: `AuthThrottlerGuard` with a per-address `default` bucket and a per-email `account` bucket (the controller skips `account` except on login). Counters are in memory.
+- Rate limiting: `AuthThrottlerGuard` with a per-address `default` bucket and a per-email `account` bucket (the controller skips `account` except on login). Counters are in memory (in Redis with `REDIS_URL` set, item 8).
 - Mail: `MailService` plus templates in `src/mail/templates/` (`password-changed.ts` is the model for "security notice" mails). Mailpit is the dev catcher.
 - `User` has no 2FA columns. Passwords are PBKDF2 (`PasswordService`); that is unrelated to this item and stays as is.
 - Web: sign-in lives in `apps/web/src/features/auth/sign-in/` (`useSignIn` mutation, form, `isInvalidCredentials` / `isEmailNotVerified` error helpers). The "Sign out everywhere" button is in `features/auth/sign-out-all/`; the 2FA settings UI goes next to it.

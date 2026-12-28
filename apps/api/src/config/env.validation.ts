@@ -9,6 +9,7 @@ import {
   IsPositive,
   IsString,
   IsUrl,
+  Matches,
   Max,
   Min,
   Validate,
@@ -120,6 +121,26 @@ export class Env {
   @IsString()
   @IsNotEmpty()
   TOTP_ISSUER: string = 'SAP';
+
+  // A blank value (`REDIS_URL=` in a .env file or a test config) means "off".
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : value,
+  )
+  @IsOptional()
+  @IsString()
+  @Matches(/^rediss?:\/\/\S+$/, {
+    message: 'REDIS_URL must start with redis:// or rediss://',
+  })
+  REDIS_URL: string | undefined;
+
+  @IsString()
+  @IsNotEmpty()
+  REDIS_KEY_PREFIX: string = 'sap:';
+
+  @Transform(toNumber)
+  @IsInt()
+  @Min(0)
+  STATS_CACHE_TTL_SECONDS: number = 60;
 }
 
 export function validateEnv(config: Record<string, string | undefined>): Env {

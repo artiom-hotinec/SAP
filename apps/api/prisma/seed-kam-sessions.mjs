@@ -2,6 +2,8 @@
 // Alex Minimal (from seed-test-provider.mjs) has no device and no sessions, which is
 // the "Stats unavailable" case. Idempotent: does nothing once the device has >= MIN sessions.
 // Run `npm run build -w api` and `seed-test-provider.mjs` first.
+// This script does not clear the API's Redis stats cache: with REDIS_URL set, new data shows
+// up after STATS_CACHE_TTL_SECONDS (up to 60 s) or after `redis-cli DEL` of the `sap:stats:*` keys.
 //
 //   DATABASE_URL=... node apps/api/prisma/seed-kam-sessions.mjs
 import { PrismaPg } from '@prisma/adapter-pg';

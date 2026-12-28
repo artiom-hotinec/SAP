@@ -116,8 +116,12 @@ export class AuthController {
   async signOut(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
+    @SessionInfo() session: GetSessionInfoDto,
   ) {
-    await this.authService.signOut(readCookie(req, CookieService.refreshKey));
+    await this.authService.signOut(
+      session.sid,
+      readCookie(req, CookieService.refreshKey),
+    );
     this.cookieService.clearSession(res);
   }
 

@@ -11,19 +11,19 @@ reCAPTCHA); it matters most because SAP handles patient data.
 
 ### Worth implementing (fits the monolith)
 
-| Course topic                | What it means for SAP                                                                                                         |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Refresh logic               | Short-lived access token plus rotating refresh token. Check what `auth/` already does (`cookie.service.ts`, `auth.guard.ts`). |
-| Guards and decorators       | Guard and `session-info.decorator.ts` exist. Likely missing: role-based access (provider vs. admin).                          |
-| Custom env validation       | Validate `DATABASE_URL`, `JWT_SECRET`, etc. at startup via `@nestjs/config` and a schema. Cheap and useful.                   |
-| Error handling              | Consistent typed errors over HTTP using a global exception filter. The gRPC specifics don't apply.                            |
-| Redis and caching           | Cache `statistics` aggregates (KAM stats), store or revoke refresh tokens, rate limiting. Caching is the best fit.            |
-| OTP, email, SMS             | Password reset, email verification or 2FA. Queue with BullMQ (Redis), no RabbitMQ needed.                                     |
-| Observability               | `/metrics` for Prometheus, Grafana dashboards, structured logs, `@nestjs/terminus` health checks. Jaeger and Loki optional.   |
-| Docker for the whole system | Extend `docker-compose.yml` beyond the DB: api, web, later Redis.                                                             |
-| Seeder                      | Already covered by the `seed-*.mjs` scripts.                                                                                  |
-| GitHub Actions              | CI for lint, test, build. Check `.github/` first.                                                                             |
-| Telegram auth               | Only if a login or notification channel is wanted. Product decision.                                                          |
+| Course topic                | What it means for SAP                                                                                                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Refresh logic               | Short-lived access token plus rotating refresh token. Check what `auth/` already does (`cookie.service.ts`, `auth.guard.ts`).                                                                                               |
+| Guards and decorators       | Guard and `session-info.decorator.ts` exist. Likely missing: role-based access (provider vs. admin).                                                                                                                        |
+| Custom env validation       | Validate `DATABASE_URL`, `JWT_SECRET`, etc. at startup via `@nestjs/config` and a schema. Cheap and useful.                                                                                                                 |
+| Error handling              | Consistent typed errors over HTTP using a global exception filter. The gRPC specifics don't apply.                                                                                                                          |
+| Redis and caching           | Cache `statistics` aggregates (KAM stats), store or revoke refresh tokens, rate limiting. Caching is the best fit. **Done** for stats, the access-token denylist and rate limits (item 8); refresh tokens stay in Postgres. |
+| OTP, email, SMS             | Password reset, email verification or 2FA. Queue with BullMQ (Redis), no RabbitMQ needed.                                                                                                                                   |
+| Observability               | `/metrics` for Prometheus, Grafana dashboards, structured logs, `@nestjs/terminus` health checks. Jaeger and Loki optional.                                                                                                 |
+| Docker for the whole system | Extend `docker-compose.yml` beyond the DB: api, web, later Redis.                                                                                                                                                           |
+| Seeder                      | Already covered by the `seed-*.mjs` scripts.                                                                                                                                                                                |
+| GitHub Actions              | CI for lint, test, build. Check `.github/` first.                                                                                                                                                                           |
+| Telegram auth               | Only if a login or notification channel is wanted. Product decision.                                                                                                                                                        |
 
 ### Possible later, with caveats
 
@@ -88,10 +88,10 @@ Overlap with Part 1 ("OTP, email, SMS"): a BullMQ queue for mail is optional; se
 2. Logger, request-ID middleware and access log. **Done**; see `docs/plans/plan-logging-request-id.md`. The access log is written by the middleware, not an interceptor.
 3. Mail infrastructure (Mailpit in compose, mailer module), then email confirmation. **Done**; see `docs/plans/plan-mail-email-confirmation.md`.
 4. Password recovery. **Done**; see `docs/plans/plan-password-recovery.md`.
-5. Rate limiting on auth routes (stand-in for reCAPTCHA). **Done**; see `docs/plans/plan-auth-rate-limiting.md`. Counters are in memory until Redis (item 8).
-6. Refresh tokens and role guards. **Done**; see `docs/plans/plan-refresh-tokens-role-guards.md`. Refresh tokens live in Postgres; an access-token denylist (immediate revocation of the 15-min JWT) is part of item 8.
+5. Rate limiting on auth routes (stand-in for reCAPTCHA). **Done**; see `docs/plans/plan-auth-rate-limiting.md`. Counters are in memory without `REDIS_URL` and in Redis with it (item 8).
+6. Refresh tokens and role guards. **Done**; see `docs/plans/plan-refresh-tokens-role-guards.md`. Refresh tokens live in Postgres; with `REDIS_URL` set, the access-token denylist (item 8) revokes the 15-min JWT at once.
 7. TOTP 2FA with recovery codes. **Done**; see `docs/plans/plan-totp-2fa.md`. Optional for every role; mandatory 2FA for staff and an admin reset are open questions in that plan.
-8. Redis: cac he stats first, then token revocation and rate limiting.
+8. Redis: cache stats first, then token revocation and rate limiting. **Done**; see `docs/plans/plan-redis.md`. Optional (`REDIS_URL`): stats cache, access-token denylist and rate-limit storage; refresh tokens, 2FA counters and mail tokens stay in Postgres.
 9. Health checks and Prometheus metrics; compose entries for api, web and Redis.
 10. Versioning and CORS, if external clients are planned.
 11. OAuth and reCAPTCHA only if a real need appears.

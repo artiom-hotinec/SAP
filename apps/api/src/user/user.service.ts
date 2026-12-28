@@ -8,6 +8,7 @@ import { ChangePasswordBodyDto } from './dto.js';
 import { PasswordService } from '../password/password.service.js';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
 import { TwoFactorService } from '../two-factor/two-factor.service.js';
+import { AccessTokenDenylistService } from '../access-token-denylist/access-token-denylist.service.js';
 
 @Injectable()
 export class UserService {
@@ -16,6 +17,7 @@ export class UserService {
     private passwordService: PasswordService,
     private refreshTokenService: RefreshTokenService,
     private twoFactorService: TwoFactorService,
+    private denyList: AccessTokenDenylistService,
   ) {}
 
   async create(email: string, passwordHash: string, salt: string) {
@@ -96,5 +98,7 @@ export class UserService {
 
       await this.refreshTokenService.revokeAllForUser(id, tx);
     });
+
+    await this.denyList.revokeUser(id);
   }
 }

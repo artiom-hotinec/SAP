@@ -22,6 +22,8 @@ import { RequestIdMiddleware } from './common/request-context/request-id.middlew
 import { MailModule } from './mail/mail.module.js';
 import { RefreshTokenModule } from './refresh-token/refresh-token.module.js';
 import { TwoFactorModule } from './two-factor/two-factor.module.js';
+import { RedisModule } from './redis/redis.module.js';
+import { AccessTokenDenylistModule } from './access-token-denylist/access-token-denylist.module.js';
 
 @Module({
   imports: [
@@ -47,6 +49,8 @@ import { TwoFactorModule } from './two-factor/two-factor.module.js';
     MailModule,
     RefreshTokenModule,
     TwoFactorModule,
+    RedisModule,
+    AccessTokenDenylistModule,
   ],
   controllers: [AppController],
   providers: [

@@ -12,7 +12,7 @@ Both are missing.
 
 - `AuthService.signIn` signs one JWT (`{ id, email }`, `expiresIn: '1d'` in `AuthModule`) and `CookieService.setToken` stores it in the httpOnly `access-token` cookie (24 h). There is no refresh token, no `/auth/refresh`, no server-side session record.
 - The cookie sets only `httpOnly` and `maxAge`: no `sameSite`, no `secure`, no `path`.
-- Tokens are stateless, so logout only clears the cookie and a stolen token stays valid for up to a day. A password reset or change does not sign other sessions out (documented as "item 8" in `apps/api/CLAUDE.md`, "Auth").
+- Tokens are stateless, so logout only clears the cookie and a stolen token stays valid for up to a day. A password reset or change does not sign other sessions out (documented as "item 8" in `apps/api/CLAUDE.md`, "Auth"; item 8 is now done with `REDIS_URL` set, see `plan-redis.md`).
 - `apps/web/src/proxy.ts` redirects by **presence of the `access-token` cookie** only. `shared/api/api-instance.ts` is a bare axios instance with no 401 handling.
 
 **Roles**

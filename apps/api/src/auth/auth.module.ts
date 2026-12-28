@@ -16,6 +16,9 @@ import { accountTracker } from './guards/account-tracker.js';
 import { RefreshTokenModule } from '../refresh-token/refresh-token.module.js';
 import { userTracker } from './guards/user-tracker.js';
 import { TwoFactorModule } from '../two-factor/two-factor.module.js';
+import { RedisService } from '../redis/redis.service.js';
+import { RedisThrottlerStorage } from './throttler/redis-throttler.storage.js';
+import { AccessTokenDenylistModule } from '../access-token-denylist/access-token-denylist.module.js';
 
 const MINUTE = 60_000;
 
@@ -27,12 +30,18 @@ const MINUTE = 60_000;
     UserModule,
     TwoFactorModule,
     RefreshTokenModule,
+    AccessTokenDenylistModule,
     ThrottlerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService<Env, true>) => {
+      inject: [ConfigService, RedisService],
+      useFactory: (config: ConfigService<Env, true>, redis: RedisService) => {
         const enabled = config.get('THROTTLE_ENABLED', { infer: true });
         return {
           skipIf: () => !enabled,
+          // shared counters when Redis is configured; without it the
+          // default in-memory storage stays
+          storage: redis.isEnabled()
+            ? new RedisThrottlerStorage(redis)
+            : undefined,
           throttlers: [
             // per client address; every public route overrides the limit with @Throttle
             { name: 'default', ttl: MINUTE, limit: 10 },
@@ -65,5 +74,6 @@ const MINUTE = 60_000;
     EmailVerificationService,
     PasswordResetService,
   ],
+  // exports: [AccessTokenDenylistService],
 })
 export class AuthModule {}
