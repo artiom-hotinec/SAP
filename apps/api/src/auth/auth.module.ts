@@ -16,6 +16,7 @@ import { accountTracker } from './guards/account-tracker.js';
 import { RefreshTokenModule } from '../refresh-token/refresh-token.module.js';
 import { userTracker } from './guards/user-tracker.js';
 import { TwoFactorModule } from '../two-factor/two-factor.module.js';
+import { AccessTokenDenylistModule } from '../access-token-denylist/access-token-denylist.module.js';
 
 const MINUTE = 60_000;
 
@@ -27,6 +28,7 @@ const MINUTE = 60_000;
     UserModule,
     TwoFactorModule,
     RefreshTokenModule,
+    AccessTokenDenylistModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => {
@@ -65,5 +67,6 @@ const MINUTE = 60_000;
     EmailVerificationService,
     PasswordResetService,
   ],
+  // exports: [AccessTokenDenylistService],
 })
 export class AuthModule {}

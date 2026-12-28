@@ -15,7 +15,9 @@ export class RefreshTokenService {
     private config: ConfigService<Env, true>,
   ) {}
 
-  async issue(userId: string): Promise<string> {
+  async issue(
+    userId: string,
+  ): Promise<{ refreshToken: string; familyId: string }> {
     const ttlDays = this.config.get('REFRESH_TOKEN_TTL_DAYS', { infer: true });
     const ttlMs = ttlDays * DAY_MS; // 604_800_000
 
@@ -34,10 +36,13 @@ export class RefreshTokenService {
       },
     });
 
-    return rawToken;
+    // return rawToken;
+    return { refreshToken: rawToken, familyId };
   }
 
-  async rotate(raw: string): Promise<{ userId: string; refreshToken: string }> {
+  async rotate(
+    raw: string,
+  ): Promise<{ userId: string; refreshToken: string; familyId: string }> {
     const now = new Date();
     const tokenHash = hashToken(raw);
 
@@ -89,7 +94,7 @@ export class RefreshTokenService {
         },
       });
 
-      return { refreshToken, userId: old.userId };
+      return { refreshToken, userId: old.userId, familyId: old.familyId };
     });
 
     if (result) return result;

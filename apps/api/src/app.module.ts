@@ -23,6 +23,7 @@ import { MailModule } from './mail/mail.module.js';
 import { RefreshTokenModule } from './refresh-token/refresh-token.module.js';
 import { TwoFactorModule } from './two-factor/two-factor.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { AccessTokenDenylistModule } from './access-token-denylist/access-token-denylist.module.js';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { RedisModule } from './redis/redis.module.js';
     RefreshTokenModule,
     TwoFactorModule,
     RedisModule,
+    AccessTokenDenylistModule,
   ],
   controllers: [AppController],
   providers: [

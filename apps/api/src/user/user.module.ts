@@ -5,9 +5,16 @@ import { UserController } from './user.controller.js';
 import { PasswordModule } from '../password/password.module.js';
 import { RefreshTokenModule } from '../refresh-token/refresh-token.module.js';
 import { TwoFactorModule } from '../two-factor/two-factor.module.js';
+import { AccessTokenDenylistModule } from '../access-token-denylist/access-token-denylist.module.js';
 
 @Module({
-  imports: [DbModule, PasswordModule, RefreshTokenModule, TwoFactorModule],
+  imports: [
+    DbModule,
+    PasswordModule,
+    RefreshTokenModule,
+    TwoFactorModule,
+    AccessTokenDenylistModule,
+  ],
   providers: [UserService],
   exports: [UserService],
   controllers: [UserController],

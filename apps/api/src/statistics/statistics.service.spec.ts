@@ -27,6 +27,7 @@ const createClient = () => ({
   set: vi.fn().mockResolvedValue('OK'),
   del: vi.fn(),
   quit: vi.fn().mockResolvedValue('OK'),
+  mget: vi.fn(),
 });
 
 const createService = (

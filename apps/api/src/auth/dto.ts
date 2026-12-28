@@ -50,6 +50,9 @@ export class GetSessionInfoDto {
 
   @ApiProperty()
   exp: number;
+
+  @ApiProperty()
+  sid: string;
 }
 
 export class ConfirmEmailBodyDto {

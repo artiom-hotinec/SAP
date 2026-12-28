@@ -338,6 +338,15 @@ describe('validateEnv', () => {
       expect(validateEnv(valid).REDIS_URL).toBeUndefined();
     });
 
+    it.each(['', '   '])(
+      'treats the blank REDIS_URL %j as not set',
+      (value) => {
+        expect(
+          validateEnv({ ...valid, REDIS_URL: value }).REDIS_URL,
+        ).toBeUndefined();
+      },
+    );
+
     it.each([
       'redis://localhost:6379',
       'redis://:secret@cache.internal:6380/2',

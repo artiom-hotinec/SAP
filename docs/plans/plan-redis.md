@@ -84,14 +84,14 @@
 **Impacts:** Backend, Docs
 **Tasks:**
 
-- [ ] Tests first (unit): `signAccessToken` includes `sid`; the guard rejects a token whose `sid` is denied, rejects a token with `iat <=` the user marker, accepts a newer token for the same user, accepts a token with no `sid` when only the `sid` key exists, and accepts everything when Redis is disabled or throws (decision 4).
-- [ ] Tests first (e2e, with `REDIS_URL`): after `POST /auth/logout`, the old access cookie gets 401 on a guarded route while a second session of the same user (another family) still works; after `logout-all`, both fail; after `reset-password` and after change-password, the old access cookie fails; signing in again afterwards works; the web refresh flow (`POST /auth/refresh` with the new refresh cookie) still issues a working token.
-- [ ] Add `sid` to the JWT in sign-in, 2FA login and refresh (`AuthService`); thread the family id from `RefreshTokenService` where it is not returned yet. Update the `GetSessionInfoDto` type and the session decorator if it validates the shape.
-- [ ] Add `AccessTokenDenylistService` (in `src/auth/`, using `RedisService`): `revokeSession(familyId)`, `revokeUser(userId)`, `isRevoked({ sid, userId, iat })` with one `MGET`.
-- [ ] Call it from `signOut` (family), `signOutAll`, and the reset-password and change-password transactions (after commit, so a rolled-back change does not log anyone out).
-- [ ] `AuthGuard` checks the denylist after the signature check; an error from Redis is logged once per outage window and the request continues.
-- [ ] Check that `GET /auth/session` and `proxy.ts` behave: a revoked token makes `session` return 401, and the web client's refresh-on-401 then fails cleanly to the sign-in page after logout.
-- [ ] Browser check: sign in as `test@gmail.com`, copy the access cookie value, sign out, replay the old cookie with `curl` against a guarded route and expect 401 (instead of 200 for up to 15 minutes). Console clean.
+- [x] Tests first (unit): `signAccessToken` includes `sid`; the guard rejects a token whose `sid` is denied, rejects a token with `iat <=` the user marker, accepts a newer token for the same user, accepts a token with no `sid` when only the `sid` key exists, and accepts everything when Redis is disabled or throws (decision 4).
+- [x] Tests first (e2e, with `REDIS_URL`): after `POST /auth/logout`, the old access cookie gets 401 on a guarded route while a second session of the same user (another family) still works; after `logout-all`, both fail; after `reset-password` and after change-password, the old access cookie fails; signing in again afterwards works; the web refresh flow (`POST /auth/refresh` with the new refresh cookie) still issues a working token.
+- [x] Add `sid` to the JWT in sign-in, 2FA login and refresh (`AuthService`); thread the family id from `RefreshTokenService` where it is not returned yet. Update the `GetSessionInfoDto` type and the session decorator if it validates the shape.
+- [x] Add `AccessTokenDenylistService` (in `src/auth/`, using `RedisService`): `revokeSession(familyId)`, `revokeUser(userId)`, `isRevoked({ sid, userId, iat })` with one `MGET`.
+- [x] Call it from `signOut` (family), `signOutAll`, and the reset-password and change-password transactions (after commit, so a rolled-back change does not log anyone out).
+- [x] `AuthGuard` checks the denylist after the signature check; an error from Redis is logged once per outage window and the request continues.
+- [x] Check that `GET /auth/session` and `proxy.ts` behave: a revoked token makes `session` return 401, and the web client's refresh-on-401 then fails cleanly to the sign-in page after logout.
+- [x] Browser check: sign in as `test@gmail.com`, copy the access cookie value, sign out, replay the old cookie with `curl` against a guarded route and expect 401 (instead of 200 for up to 15 minutes). Console clean.
 
 **Tests:** Unit and e2e cases above plus the full existing suites (the `refresh-token` and `auth` specs are the ones to watch).
 

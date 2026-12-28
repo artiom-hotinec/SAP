@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 import type { Env } from '../config/env.validation.js';
 
-export type RedisClient = Pick<Redis, 'get' | 'set' | 'del' | 'quit'>;
+export type RedisClient = Pick<Redis, 'get' | 'set' | 'del' | 'quit' | 'mget'>;
 
 const RETRY_STEP_MS = 200;
 const RETRY_CAP_MS = 5000;
@@ -134,5 +134,15 @@ export class RedisService {
     } catch {
       this.redis?.disconnect();
     }
+  }
+
+  async mget(keys: string[]): Promise<(string | null)[]> {
+    if (!this.client || keys.length === 0) {
+      return keys.map(() => null);
+    }
+
+    // Unlike get/set, errors are not swallowed here: the caller (the guard)
+    // decides to fail open and logs the outage once.
+    return this.client.mget(keys.map((key) => this.key(key)));
   }
 }

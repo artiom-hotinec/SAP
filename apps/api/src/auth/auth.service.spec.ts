@@ -42,10 +42,14 @@ const setup = (
   const passwordResetService = { consume: vi.fn().mockResolvedValue('user-1') };
   const mailService = { send: vi.fn().mockResolvedValue(undefined) };
   const refreshTokenService = {
-    issue: vi.fn().mockResolvedValue('raw-refresh'),
-    rotate: vi
+    issue: vi
       .fn()
-      .mockResolvedValue({ userId: 'user-1', refreshToken: 'new-refresh' }),
+      .mockResolvedValue({ refreshToken: 'raw-refresh', familyId: 'family-1' }),
+    rotate: vi.fn().mockResolvedValue({
+      userId: 'user-1',
+      refreshToken: 'new-refresh',
+      familyId: 'family-1',
+    }),
     revokeAllForUser: vi.fn().mockResolvedValue(undefined),
     revokeFamily: vi.fn().mockResolvedValue(undefined),
   };
@@ -61,6 +65,10 @@ const setup = (
     completeChallenge: vi.fn().mockResolvedValue(true),
   };
   const notifier = { recoveryCodeUsed: vi.fn().mockResolvedValue(undefined) };
+  const denylist = {
+    revokeSession: vi.fn().mockResolvedValue(undefined),
+    revokeUser: vi.fn().mockResolvedValue(undefined),
+  };
 
   const service = new AuthService(
     db as never,
@@ -74,6 +82,7 @@ const setup = (
     refreshTokenService as never,
     twoFactorService as never,
     notifier as never,
+    denylist as never,
   );
   return {
     service,
@@ -85,12 +94,13 @@ const setup = (
     notifier,
     passwordResetService,
     config,
+    denylist,
   };
 };
 
 describe('AuthService', () => {
   describe('signIn', () => {
-    it('signs a JWT with id, email and role that lives ACCESS_TOKEN_TTL_MINUTES', async () => {
+    it('signs a JWT with id, email, role and the sid that lives ACCESS_TOKEN_TTL_MINUTES', async () => {
       const { service, jwtService, config } = setup();
 
       await service.signIn(user.email, 'pw');
@@ -99,8 +109,23 @@ describe('AuthService', () => {
         infer: true,
       });
       expect(jwtService.signAsync).toHaveBeenCalledWith(
-        { id: 'user-1', email: 'a@b.c', role: 'PROVIDER' },
+        { id: 'user-1', email: 'a@b.c', role: 'PROVIDER', sid: 'family-1' },
         { expiresIn: 900 },
+      );
+    });
+
+    it('puts the family id of the new refresh token in the JWT as sid', async () => {
+      const { service, jwtService, refreshTokenService } = setup();
+      refreshTokenService.issue.mockResolvedValue({
+        refreshToken: 'raw-refresh',
+        familyId: 'family-42',
+      });
+
+      await service.signIn(user.email, 'pw');
+
+      expect(jwtService.signAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ sid: 'family-42' }),
+        expect.anything(),
       );
     });
 
@@ -205,7 +230,7 @@ describe('AuthService', () => {
       const result = await service.completeTwoFactorLogin('raw-ch', '123456');
 
       expect(jwtService.signAsync).toHaveBeenCalledWith(
-        { id: 'user-1', email: 'a@b.c', role: 'PROVIDER' },
+        { id: 'user-1', email: 'a@b.c', role: 'PROVIDER', sid: 'family-1' },
         { expiresIn: 900 },
       );
       expect(refreshTokenService.issue).toHaveBeenCalledWith('user-1');
@@ -213,6 +238,21 @@ describe('AuthService', () => {
         accessToken: 'jwt',
         refreshToken: 'raw-refresh',
       });
+    });
+
+    it('puts the family id of the new refresh token in the JWT as sid', async () => {
+      const { service, jwtService, refreshTokenService } = setup();
+      refreshTokenService.issue.mockResolvedValue({
+        refreshToken: 'raw-refresh',
+        familyId: 'family-42',
+      });
+
+      await service.completeTwoFactorLogin('raw-ch', '123456');
+
+      expect(jwtService.signAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ sid: 'family-42' }),
+        expect.anything(),
+      );
     });
 
     it('claims an attempt first, then checks the code for the claimed user', async () => {
@@ -361,13 +401,29 @@ describe('AuthService', () => {
 
       expect(refreshTokenService.rotate).toHaveBeenCalledWith('old-raw');
       expect(jwtService.signAsync).toHaveBeenCalledWith(
-        { id: 'user-1', email: 'a@b.c', role: 'SUPER_ADMIN' },
+        { id: 'user-1', email: 'a@b.c', role: 'SUPER_ADMIN', sid: 'family-1' },
         { expiresIn: 900 },
       );
       expect(result).toEqual({
         accessToken: 'jwt',
         refreshToken: 'new-refresh',
       });
+    });
+
+    it('keeps the family id of the rotated token as sid', async () => {
+      const { service, jwtService, refreshTokenService } = setup();
+      refreshTokenService.rotate.mockResolvedValue({
+        userId: 'user-1',
+        refreshToken: 'new-refresh',
+        familyId: 'family-42',
+      });
+
+      await service.refresh('old-raw');
+
+      expect(jwtService.signAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ sid: 'family-42' }),
+        expect.anything(),
+      );
     });
 
     it('lets the rotate error through and signs nothing', async () => {
@@ -428,25 +484,104 @@ describe('AuthService', () => {
       ).rejects.toThrow();
       expect(refreshTokenService.revokeAllForUser).not.toHaveBeenCalled();
     });
+
+    it('denies the user after the transaction has committed', async () => {
+      const { service, db, denylist } = setup();
+      const events: string[] = [];
+      db.$transaction.mockImplementation(async (fn) => {
+        const result = await fn({
+          user: {
+            update: vi.fn().mockResolvedValue({ email: user.email }),
+            updateMany: vi.fn(),
+          },
+        });
+        events.push('commit');
+        return result;
+      });
+      denylist.revokeUser.mockImplementation(() => {
+        events.push('deny');
+        return Promise.resolve();
+      });
+
+      await service.resetPassword('token', 'long-enough-password');
+
+      expect(denylist.revokeUser).toHaveBeenCalledWith('user-1');
+      expect(events).toEqual(['commit', 'deny']);
+    });
+
+    it('denies nobody when the reset token is invalid', async () => {
+      const { service, denylist, passwordResetService } = setup();
+      passwordResetService.consume.mockRejectedValue(new Error('invalid'));
+
+      await expect(
+        service.resetPassword('bad', 'long-enough-password'),
+      ).rejects.toThrow();
+      expect(denylist.revokeUser).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('signOutAll', () => {
+    it('revokes the refresh families, then denies the user', async () => {
+      const { service, refreshTokenService, denylist } = setup();
+
+      await service.signOutAll('user-1');
+
+      expect(refreshTokenService.revokeAllForUser).toHaveBeenCalledWith(
+        'user-1',
+      );
+      expect(denylist.revokeUser).toHaveBeenCalledWith('user-1');
+      expect(
+        refreshTokenService.revokeAllForUser.mock.invocationCallOrder[0],
+      ).toBeLessThan(denylist.revokeUser.mock.invocationCallOrder[0]);
+    });
   });
 
   describe('signOut', () => {
     it('revokes the family of the presented refresh token', async () => {
       const { service, refreshTokenService } = setup();
 
-      await service.signOut('raw-refresh');
+      await service.signOut('sid-1', 'raw-refresh');
 
       expect(refreshTokenService.revokeFamily).toHaveBeenCalledWith(
         'raw-refresh',
       );
     });
 
-    it('does nothing without a refresh token', async () => {
-      const { service, refreshTokenService } = setup();
+    it('denies the session of the access token after revoking the family', async () => {
+      const { service, refreshTokenService, denylist } = setup();
 
-      await service.signOut(undefined);
+      await service.signOut('sid-1', 'raw-refresh');
+
+      expect(denylist.revokeSession).toHaveBeenCalledWith('sid-1');
+      expect(
+        refreshTokenService.revokeFamily.mock.invocationCallOrder[0],
+      ).toBeLessThan(denylist.revokeSession.mock.invocationCallOrder[0]);
+    });
+
+    it('still denies the session without a refresh cookie', async () => {
+      const { service, refreshTokenService, denylist } = setup();
+
+      await service.signOut('sid-1', undefined);
 
       expect(refreshTokenService.revokeFamily).not.toHaveBeenCalled();
+      expect(denylist.revokeSession).toHaveBeenCalledWith('sid-1');
+    });
+
+    it('denies nothing for a token without a sid', async () => {
+      const { service, denylist } = setup();
+
+      await service.signOut(undefined, 'raw-refresh');
+
+      expect(denylist.revokeSession).not.toHaveBeenCalled();
+    });
+
+    it('does nothing without a refresh token and without a sid', async () => {
+      const { service, refreshTokenService, denylist } = setup();
+
+      await service.signOut(undefined, undefined);
+
+      expect(refreshTokenService.revokeFamily).not.toHaveBeenCalled();
+      expect(denylist.revokeSession).not.toHaveBeenCalled();
     });
   });
 });

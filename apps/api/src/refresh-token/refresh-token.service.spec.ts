@@ -139,6 +139,10 @@ describe('RefreshTokenService', () => {
   const rowFor = (raw: string) =>
     tokens.find((t) => t.tokenHash === sha256(raw))!;
 
+  // Most tests only need the raw token; `issue` itself is tested with the full result.
+  const issueRaw = async (userId: string) =>
+    (await service.issue(userId)).refreshToken;
+
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
@@ -153,21 +157,28 @@ describe('RefreshTokenService', () => {
   });
 
   describe('issue', () => {
+    it('returns the family id of the stored token', async () => {
+      const { refreshToken, familyId } = await service.issue('user-1');
+
+      expect(familyId).toBeTruthy();
+      expect(rowFor(refreshToken).familyId).toBe(familyId);
+    });
+
     it('returns a raw token of 32 random bytes in base64url', async () => {
-      const raw = await service.issue('user-1');
+      const raw = await issueRaw('user-1');
 
       expect(raw).toMatch(/^[A-Za-z0-9_-]{43}$/);
     });
 
     it('returns a different token on every call', async () => {
-      const first = await service.issue('user-1');
-      const second = await service.issue('user-1');
+      const first = await issueRaw('user-1');
+      const second = await issueRaw('user-1');
 
       expect(first).not.toBe(second);
     });
 
     it('stores only the SHA-256 hash (hex), never the raw token', async () => {
-      const raw = await service.issue('user-1');
+      const raw = await issueRaw('user-1');
 
       expect(tokens).toHaveLength(1);
       expect(tokens[0].tokenHash).toBe(sha256(raw));
@@ -175,7 +186,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('makes the token valid for REFRESH_TOKEN_TTL_DAYS', async () => {
-      await service.issue('user-1');
+      await issueRaw('user-1');
 
       expect(tokens[0].userId).toBe('user-1');
       expect(tokens[0].expiresAt.getTime()).toBe(
@@ -186,8 +197,8 @@ describe('RefreshTokenService', () => {
     });
 
     it('starts a new family on every call (one family per sign-in)', async () => {
-      await service.issue('user-1');
-      await service.issue('user-1');
+      await issueRaw('user-1');
+      await issueRaw('user-1');
 
       expect(tokens[0].familyId).toBeTruthy();
       expect(tokens[1].familyId).toBeTruthy();
@@ -195,8 +206,8 @@ describe('RefreshTokenService', () => {
     });
 
     it('does not touch the tokens of an earlier sign-in (several devices)', async () => {
-      await service.issue('user-1');
-      await service.issue('user-1');
+      await issueRaw('user-1');
+      await issueRaw('user-1');
 
       expect(
         tokens.every((t) => t.usedAt === null && t.revokedAt === null),
@@ -205,8 +216,16 @@ describe('RefreshTokenService', () => {
   });
 
   describe('rotate', () => {
+    it('returns the family id of the rotated token', async () => {
+      const { refreshToken, familyId } = await service.issue('user-1');
+
+      const result = await service.rotate(refreshToken);
+
+      expect(result.familyId).toBe(familyId);
+    });
+
     it('returns the user id and a new raw token', async () => {
-      const raw = await service.issue('user-1');
+      const raw = await issueRaw('user-1');
 
       const result = await service.rotate(raw);
 
@@ -216,7 +235,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('marks the old token as used and stores only the new hash', async () => {
-      const raw = await service.issue('user-1');
+      const raw = await issueRaw('user-1');
 
       const { refreshToken } = await service.rotate(raw);
 
@@ -227,7 +246,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('keeps the new token in the same family and valid for the full TTL', async () => {
-      const raw = await service.issue('user-1');
+      const raw = await issueRaw('user-1');
       advanceDays(1);
 
       const { refreshToken } = await service.rotate(raw);
@@ -240,7 +259,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('can be chained: every new token rotates once', async () => {
-      const first = await service.issue('user-1');
+      const first = await issueRaw('user-1');
       const second = (await service.rotate(first)).refreshToken;
       const third = (await service.rotate(second)).refreshToken;
 
@@ -249,7 +268,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('does not let a rotated token outlive the family cap', async () => {
-      const first = await service.issue('user-1'); // family starts: day 0
+      const first = await issueRaw('user-1'); // family starts: day 0
       advanceDays(6); // still inside the 7-day TTL
 
       const { refreshToken } = await service.rotate(first);
@@ -261,7 +280,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('fails for a token past the family cap, even when it was never used', async () => {
-      const first = await service.issue('user-1');
+      const first = await issueRaw('user-1');
       advanceDays(6);
       const { refreshToken } = await service.rotate(first);
       advanceDays(5); // day 11: past the 10-day cap, the clamped token has expired
@@ -273,7 +292,7 @@ describe('RefreshTokenService', () => {
 
     describe('reuse detection', () => {
       it('fails with 401 when a used token is presented again', async () => {
-        const raw = await service.issue('user-1');
+        const raw = await issueRaw('user-1');
         await service.rotate(raw);
 
         await expect(service.rotate(raw)).rejects.toBeInstanceOf(
@@ -282,7 +301,7 @@ describe('RefreshTokenService', () => {
       });
 
       it('revokes the whole family, including the newest token', async () => {
-        const raw = await service.issue('user-1');
+        const raw = await issueRaw('user-1');
         const { refreshToken: newest } = await service.rotate(raw);
 
         await expect(service.rotate(raw)).rejects.toThrow();
@@ -294,8 +313,8 @@ describe('RefreshTokenService', () => {
       });
 
       it('does not touch other families of the same user', async () => {
-        const raw = await service.issue('user-1');
-        const other = await service.issue('user-1'); // second device
+        const raw = await issueRaw('user-1');
+        const other = await issueRaw('user-1'); // second device
         await service.rotate(raw);
 
         await expect(service.rotate(raw)).rejects.toThrow();
@@ -315,7 +334,7 @@ describe('RefreshTokenService', () => {
       });
 
       it('fails for an expired token', async () => {
-        const raw = await service.issue('user-1');
+        const raw = await issueRaw('user-1');
         advanceDays(TTL_DAYS + 1);
 
         await expect(service.rotate(raw)).rejects.toBeInstanceOf(
@@ -324,7 +343,7 @@ describe('RefreshTokenService', () => {
       });
 
       it('fails for a revoked token', async () => {
-        const raw = await service.issue('user-1');
+        const raw = await issueRaw('user-1');
         await service.revokeFamily(raw);
 
         await expect(service.rotate(raw)).rejects.toBeInstanceOf(
@@ -339,9 +358,9 @@ describe('RefreshTokenService', () => {
       });
 
       it('answers every failure with the same error (nothing to tell them apart)', async () => {
-        const expired = await service.issue('user-1');
-        const revoked = await service.issue('user-2');
-        const used = await service.issue('user-3');
+        const expired = await issueRaw('user-1');
+        const revoked = await issueRaw('user-2');
+        const used = await issueRaw('user-3');
         await service.revokeFamily(revoked);
         await service.rotate(used);
         advanceDays(TTL_DAYS + 1);
@@ -362,7 +381,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('lets only one of two parallel rotations of the same token win', async () => {
-      const raw = await service.issue('user-1');
+      const raw = await issueRaw('user-1');
 
       const results = await Promise.allSettled([
         service.rotate(raw),
@@ -375,7 +394,7 @@ describe('RefreshTokenService', () => {
 
   describe('revokeFamily', () => {
     it('revokes every token of the family of the given token', async () => {
-      const first = await service.issue('user-1');
+      const first = await issueRaw('user-1');
       const second = (await service.rotate(first)).refreshToken;
 
       await service.revokeFamily(second);
@@ -385,8 +404,8 @@ describe('RefreshTokenService', () => {
     });
 
     it('leaves other families alone', async () => {
-      const mine = await service.issue('user-1');
-      const other = await service.issue('user-1');
+      const mine = await issueRaw('user-1');
+      const other = await issueRaw('user-1');
 
       await service.revokeFamily(mine);
 
@@ -398,7 +417,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('does not overwrite an earlier revocation time', async () => {
-      const raw = await service.issue('user-1');
+      const raw = await issueRaw('user-1');
       await service.revokeFamily(raw);
       advanceDays(1);
 
@@ -410,8 +429,8 @@ describe('RefreshTokenService', () => {
 
   describe('revokeAllForUser', () => {
     it('revokes the tokens of every family of that user', async () => {
-      const a = await service.issue('user-1');
-      const b = await service.issue('user-1');
+      const a = await issueRaw('user-1');
+      const b = await issueRaw('user-1');
 
       await service.revokeAllForUser('user-1');
 
@@ -423,8 +442,8 @@ describe('RefreshTokenService', () => {
     });
 
     it('does not touch other users', async () => {
-      await service.issue('user-1');
-      const theirs = await service.issue('user-2');
+      await issueRaw('user-1');
+      const theirs = await issueRaw('user-2');
 
       await service.revokeAllForUser('user-1');
 
@@ -432,7 +451,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('runs on the given transaction client when one is passed', async () => {
-      const raw = await service.issue('user-1');
+      const raw = await issueRaw('user-1');
       const updateMany = vi.fn().mockResolvedValue({ count: 1 });
       const tx = { refreshToken: { updateMany } };
 
@@ -452,9 +471,9 @@ describe('RefreshTokenService', () => {
 
   describe('revokeOthers', () => {
     it('revokes the other families of the user and keeps the current one', async () => {
-      const current = await service.issue('user-1');
-      const otherA = await service.issue('user-1');
-      const otherB = await service.issue('user-1');
+      const current = await issueRaw('user-1');
+      const otherA = await issueRaw('user-1');
+      const otherB = await issueRaw('user-1');
 
       await service.revokeOthers('user-1', current);
 
@@ -464,9 +483,9 @@ describe('RefreshTokenService', () => {
     });
 
     it('keeps every token of the current family', async () => {
-      const first = await service.issue('user-1');
+      const first = await issueRaw('user-1');
       const second = (await service.rotate(first)).refreshToken;
-      await service.issue('user-1');
+      await issueRaw('user-1');
 
       await service.revokeOthers('user-1', second);
 
@@ -476,9 +495,9 @@ describe('RefreshTokenService', () => {
     });
 
     it('finds the family through a used token', async () => {
-      const first = await service.issue('user-1');
+      const first = await issueRaw('user-1');
       await service.rotate(first);
-      const other = await service.issue('user-1');
+      const other = await issueRaw('user-1');
 
       await service.revokeOthers('user-1', first);
 
@@ -487,8 +506,8 @@ describe('RefreshTokenService', () => {
     });
 
     it('does not touch other users', async () => {
-      const current = await service.issue('user-1');
-      const theirs = await service.issue('user-2');
+      const current = await issueRaw('user-1');
+      const theirs = await issueRaw('user-2');
 
       await service.revokeOthers('user-1', current);
 
@@ -496,8 +515,8 @@ describe('RefreshTokenService', () => {
     });
 
     it('revokes every token of the user without a current token', async () => {
-      const a = await service.issue('user-1');
-      const b = await service.issue('user-1');
+      const a = await issueRaw('user-1');
+      const b = await issueRaw('user-1');
 
       await service.revokeOthers('user-1');
 
@@ -506,7 +525,7 @@ describe('RefreshTokenService', () => {
     });
 
     it('revokes every token of the user for an unknown token', async () => {
-      const a = await service.issue('user-1');
+      const a = await issueRaw('user-1');
 
       await service.revokeOthers('user-1', 'unknown');
 
@@ -514,8 +533,8 @@ describe('RefreshTokenService', () => {
     });
 
     it("revokes everything when the token is another user's", async () => {
-      const mine = await service.issue('user-1');
-      const theirs = await service.issue('user-2');
+      const mine = await issueRaw('user-1');
+      const theirs = await issueRaw('user-2');
 
       await service.revokeOthers('user-1', theirs);
 
@@ -524,8 +543,8 @@ describe('RefreshTokenService', () => {
     });
 
     it('does not overwrite an earlier revocation time', async () => {
-      const current = await service.issue('user-1');
-      const other = await service.issue('user-1');
+      const current = await issueRaw('user-1');
+      const other = await issueRaw('user-1');
       await service.revokeOthers('user-1', current);
       advanceDays(1);
 

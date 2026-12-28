@@ -21,7 +21,7 @@ import { createUserWithRole } from './helpers/verified-user.js';
  * The spec uses its own key prefix and removes every key it created.
  */
 
-const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
+const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
 const PREFIX = `sap-test-${Date.now()}:`;
 // ConfigModule validates when app.module.js is imported, so set the env first.
 process.env.REDIS_URL = REDIS_URL;
